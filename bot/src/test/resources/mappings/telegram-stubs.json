@@ -1,0 +1,17 @@
+{
+    "mappings": [
+        {
+            "request": {
+                "method": "POST",
+                "urlPattern": "/bot.*/.*"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"ok\": true}"
+            }
+        }
+    ]
+}

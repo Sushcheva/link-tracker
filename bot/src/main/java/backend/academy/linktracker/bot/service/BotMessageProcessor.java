@@ -8,10 +8,10 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import jakarta.annotation.PostConstruct;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @Slf4j
@@ -40,10 +40,8 @@ public class BotMessageProcessor {
 
         log.info("Processing update from chat_id={}, text={}", chatId, text);
 
-        Command targetCommand = commands.stream()
-            .filter(c -> c.supports(update))
-            .findFirst()
-            .orElse(null);
+        Command targetCommand =
+                commands.stream().filter(c -> c.supports(update)).findFirst().orElse(null);
 
         if (targetCommand != null) {
             bot.execute(targetCommand.handle(update));
@@ -54,14 +52,14 @@ public class BotMessageProcessor {
 
     private void setupMenu() {
         BotCommand[] botCommands = commands.stream()
-            .map(c -> new BotCommand(c.command(), c.description()))
-            .toArray(BotCommand[]::new);
+                .map(c -> new BotCommand(c.command(), c.description()))
+                .toArray(BotCommand[]::new);
 
         bot.execute(new SetMyCommands(botCommands));
     }
 
     private void sendUnknownCommandMessage(long chatId) {
-        bot.execute(new SendMessage(chatId,
-            "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд."));
+        bot.execute(new SendMessage(
+                chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд."));
     }
 }
