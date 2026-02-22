@@ -1,31 +1,12 @@
 package backend.academy.linktracker.bot;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathTemplate;
-import static com.github.tomakehurst.wiremock.client.WireMock.verify;
-import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import backend.academy.linktracker.bot.properties.TelegramProperties;
-import com.pengrad.telegrambot.TelegramBot;
-import com.pengrad.telegrambot.UpdatesListener;
+import backend.academy.linktracker.bot.service.BotMessageProcessor;
+import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.model.User;
-import com.pengrad.telegrambot.request.GetUpdates;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import org.assertj.core.api.WithAssertions;
-import org.junit.jupiter.api.AfterEach;
+import org.instancio.Instancio;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,112 +16,81 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.wiremock.spring.EnableWireMock;
 
+// Эти импорты критически важны:
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static org.instancio.Select.field;
+
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
 @EnableWireMock
-class TelegramBotIntegrationTest implements WithAssertions {
+class TelegramBotIntegrationTest {
 
     @Autowired
-    TelegramBot telegramBot;
+    private BotMessageProcessor botMessageProcessor;
 
-    @Autowired
-    TelegramProperties telegramProperties;
-
-    @AfterEach
-    void clearUpdatesListener() {
-        telegramBot.removeGetUpdatesListener();
+    @BeforeEach
+    void setup() {
+        reset();
+        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .withBody("{\"ok\": true}")));
     }
 
     @Test
-    void nonExistingTokenRequest() {
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .willReturn(aResponse()
-                        .withStatus(404)
-                        .withBody("{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}")));
+    @DisplayName("FR 1.1: Ответ на /start")
+    void shouldReturnWelcomeMessageOnStartCommand() {
+        long chatId = 12345L;
+        Update update = createUpdate("/start", chatId);
 
-        var getUpdatesRequest = new GetUpdates();
-        var getUpdatesResponse = telegramBot.execute(getUpdatesRequest);
+        botMessageProcessor.processUpdate(update);
 
-        assertFalse(getUpdatesResponse.isOk());
-        assertEquals(404, getUpdatesResponse.errorCode());
-
-        verify(
-                1,
-                postRequestedFor(urlPathTemplate("/bot{token}/getUpdates"))
-                        .withPathParam("token", equalTo(telegramProperties.getToken())));
+        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+            .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
+            .withRequestBody(matchingJsonPath("$.text", matching(".*(Привет|Добро пожаловать).*"))));
     }
 
     @Test
-    void updatesListenerReceivesUpdates() throws InterruptedException {
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("Updates Listener")
-                .whenScenarioStateIs(STARTED)
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                                {
-                                  "ok": true,
-                                  "result": [
-                                    {
-                                      "update_id": 123456,
-                                      "message": {
-                                        "message_id": 1,
-                                        "from": {
-                                          "id": 987654321,
-                                          "is_bot": false,
-                                          "first_name": "Test",
-                                          "username": "testuser"
-                                        },
-                                        "chat": {
-                                          "id": 987654321,
-                                          "type": "private"
-                                        },
-                                        "date": 1234567890,
-                                        "text": "Hello Bot"
-                                      }
-                                    }
-                                  ]
-                                }
-                                """))
-                .willSetStateTo("Updates Received"));
+    @DisplayName("FR 1.2: Ответ на /help")
+    void shouldReturnHelpMessageOnHelpCommand() {
+        long chatId = 54321L;
+        Update update = createUpdate("/help", chatId);
 
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("Updates Listener")
-                .whenScenarioStateIs("Updates Received")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                                {
-                                  "ok": true,
-                                  "result": []
-                                }
-                                """)));
+        botMessageProcessor.processUpdate(update);
 
-        List<Update> receivedUpdates = new CopyOnWriteArrayList<>();
-        CountDownLatch latch = new CountDownLatch(1);
+        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+            .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
+            .withRequestBody(matchingJsonPath("$.text", matching(".*(/start|/help).*"))));
+    }
 
-        telegramBot.setUpdatesListener(updates -> {
-            receivedUpdates.addAll(updates);
-            latch.countDown();
-            return UpdatesListener.CONFIRMED_UPDATES_ALL;
-        });
+    @Test
+    @DisplayName("FR 2: Неизвестная команда")
+    void shouldReturnErrorMessageOnUnknownCommand() {
+        long chatId = 999L;
+        Update update = createUpdate("/unknown", chatId);
 
-        boolean received = latch.await(10, TimeUnit.SECONDS);
+        botMessageProcessor.processUpdate(update);
 
-        assertTrue(received);
-        assertThat(receivedUpdates)
-                .hasSize(1)
-                .first()
-                .returns(123456, Update::updateId)
-                .extracting(Update::message)
-                .returns("Hello Bot", Message::text)
-                .extracting(Message::from)
-                .returns("testuser", User::username);
+        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+            .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
+            .withRequestBody(matchingJsonPath("$.text", matching(".*Неизвестная команда.*"))));
+    }
 
-        verify(postRequestedFor(urlPathTemplate("/bot{token}/getUpdates"))
-                .withPathParam("token", equalTo(telegramProperties.getToken())));
+    private Update createUpdate(String text, long chatId) {
+
+        Chat mockChat = Instancio.of(Chat.class)
+            .set(field("id"), chatId)
+            .create();
+
+        Message mockMessage = Instancio.of(Message.class)
+            .set(field("text"), text)
+            .set(field("chat"), mockChat)
+            .create();
+
+        return Instancio.of(Update.class)
+            .set(field("message"), mockMessage)
+            .create();
     }
 }
