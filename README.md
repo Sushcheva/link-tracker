@@ -13,22 +13,22 @@ TELEGRAM_TOKEN=8287102305:AAEvN0etYgC_kviTY_LrsL477Ul2eWig9gw
 ```
 
 ### 2. Сборка
+
 Сборка проекта:
 
 ```Bash
 ./mvnw clean install
 ```
+
 Запуск модуля бота:
 
 ```Bash
 ./mvnw spring-boot:run -pl bot
 ```
+
 Тестирование(Интеграционные тесты)
 
 ```Bash
 ./mvnw test -pl bot
 ```
- 
-
-
 
