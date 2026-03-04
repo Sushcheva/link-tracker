@@ -4,7 +4,6 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationContext;
-// Добавь импорт
 import org.springframework.stereotype.Component;
 
 @Component
