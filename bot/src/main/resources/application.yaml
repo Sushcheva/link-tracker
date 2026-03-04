@@ -11,7 +11,7 @@ logging:
 
 app:
   telegram:
-    url: https://api.telegram.org/bot
+    url: https://api.telegram.org/
     token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
     update-listener-sleep: 1s
     debug: false

@@ -23,7 +23,12 @@ public class BotMessageProcessor {
 
     @PostConstruct
     public void start() {
-        setupMenu();
+        try {
+            setupMenu();
+        } catch (Exception e) {
+            log.error("Failed to setup bot menu: {}", e.getMessage());
+        }
+
         bot.setUpdatesListener(updates -> {
             updates.forEach(this::processUpdate);
             return UpdatesListener.CONFIRMED_UPDATES_ALL;

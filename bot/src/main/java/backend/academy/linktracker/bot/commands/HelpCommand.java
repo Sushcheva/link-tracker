@@ -2,17 +2,18 @@ package backend.academy.linktracker.bot.commands;
 
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationContext;
+// Добавь импорт
 import org.springframework.stereotype.Component;
 
 @Component
 public class HelpCommand implements Command {
-    private final List<Command> commands;
 
-    // Используем конструктор для инъекции всех бинов, реализующих Command
-    public HelpCommand(List<Command> commands) {
-        this.commands = commands;
+    private final ApplicationContext context;
+
+    public HelpCommand(ApplicationContext context) {
+        this.context = context;
     }
 
     @Override
@@ -27,8 +28,10 @@ public class HelpCommand implements Command {
 
     @Override
     public SendMessage handle(Update update) {
+        var allCommands = context.getBeansOfType(Command.class).values();
+
         String message = "Доступные команды:\n"
-                + commands.stream()
+                + allCommands.stream()
                         .map(c -> c.command() + " — " + c.description())
                         .collect(Collectors.joining("\n"));
 

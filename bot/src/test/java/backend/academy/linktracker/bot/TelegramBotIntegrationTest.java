@@ -31,7 +31,7 @@ class TelegramBotIntegrationTest {
 
         botMessageProcessor.processUpdate(update);
 
-        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
                 .withRequestBody(containing("chat_id=" + chatId))
                 .withRequestBody(containing("text=")));
     }
@@ -44,7 +44,7 @@ class TelegramBotIntegrationTest {
 
         botMessageProcessor.processUpdate(update);
 
-        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
                 .withRequestBody(containing("chat_id=" + chatId))
                 .withRequestBody(containing("text=")));
     }
@@ -57,7 +57,7 @@ class TelegramBotIntegrationTest {
 
         botMessageProcessor.processUpdate(update);
 
-        verify(postRequestedFor(urlMatching("/bot.*/sendMessage"))
+        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
                 .withRequestBody(containing("chat_id=" + chatId))
                 .withRequestBody(containing("text=")));
     }

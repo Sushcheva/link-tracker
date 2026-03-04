@@ -10,9 +10,14 @@ public class TelegramConfiguration {
 
     @Bean
     public TelegramBot telegramBot(TelegramProperties properties) {
-        var builder = new TelegramBot.Builder(properties.getToken())
-                .apiUrl(properties.getUrl())
-                .updateListenerSleep(properties.getUpdateListenerSleep().toMillis());
+
+        TelegramBot.Builder builder = new TelegramBot.Builder(properties.getToken());
+
+        if (properties.getUrl() != null && !properties.getUrl().contains("api.telegram.org")) {
+            builder.apiUrl(properties.getUrl());
+        }
+
+        builder.updateListenerSleep(properties.getUpdateListenerSleep().toMillis());
 
         if (properties.isDebug()) {
             builder.debug();

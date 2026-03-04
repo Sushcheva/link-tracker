@@ -3,7 +3,7 @@
         {
             "request": {
                 "method": "POST",
-                "urlPattern": "/bot.*/.*"
+                "urlPattern": "/.*/.*"
             },
             "response": {
                 "status": 200,
