@@ -3,6 +3,15 @@
 *.war
 *.ear
 *.env
+*.local
+**/src/main/resources/application.yml
+**/src/main/resources/application.properties
+
+**/target/
+
+
+log/
+*.log
 
 ### Maven ###
 target/

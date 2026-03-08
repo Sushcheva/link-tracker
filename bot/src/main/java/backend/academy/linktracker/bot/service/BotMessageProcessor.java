@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.service;
 
-import static backend.academy.linktracker.bot.model.UserState.*;
+import static backend.academy.linktracker.bot.model.UserState.WAITING_FOR_TAGS;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.commands.Command;
@@ -49,7 +49,7 @@ public class BotMessageProcessor {
   public void processUpdate(Update update) {
 
     if (update.message() == null || update.message().text() == null) return;
-    if ((update.message().text()).equalsIgnoreCase("/cancel")) {
+    if (update.message().text().equalsIgnoreCase("/cancel")) {
       contextService.reset(update.message().chat().id());
       bot.execute(new SendMessage(update.message().chat().id(), "❌ Диалог отменен."));
       return;
@@ -78,7 +78,7 @@ public class BotMessageProcessor {
       case WAITING_FOR_LINK -> {
         String potentialLink = update.message().text().trim();
         try {
-          URI uri = java.net.URI.create(potentialLink);
+          URI uri = URI.create(potentialLink);
           String host = uri.getHost();
 
           boolean isValidHost =
@@ -91,7 +91,7 @@ public class BotMessageProcessor {
           }
 
           contextService.setTempLink(chatId, potentialLink);
-          contextService.setState(chatId, UserState.WAITING_FOR_TAGS);
+          contextService.setState(chatId, WAITING_FOR_TAGS);
           bot.execute(
               new SendMessage(
                   chatId,
@@ -106,7 +106,7 @@ public class BotMessageProcessor {
             text.equalsIgnoreCase("нет") ? List.of() : List.of(text.split("\\s*,\\s*"));
 
         try {
-          AddLinkRequest request = new AddLinkRequest().link(java.net.URI.create(link)).tags(tags);
+          AddLinkRequest request = new AddLinkRequest().link(URI.create(link)).tags(tags);
 
           scrapperClient.addLink(chatId, request);
 
@@ -122,7 +122,7 @@ public class BotMessageProcessor {
       }
       case WAITING_FOR_UNTRACK -> {
         try {
-          RemoveLinkRequest request = new RemoveLinkRequest().link(java.net.URI.create(text));
+          RemoveLinkRequest request = new RemoveLinkRequest().link(URI.create(text));
           scrapperClient.removeLink(chatId, request);
 
           bot.execute(new SendMessage(chatId, "🗑 Ссылка удалена из вашего списка."));

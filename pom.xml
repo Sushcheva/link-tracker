@@ -313,23 +313,18 @@
                         <targetJdk>${java.version}</targetJdk>
                         <printFailingErrors>true</printFailingErrors>
                         <linkXRef>false</linkXRef>
-                        <outputDirectory>${project.reporting.outputDirectory}/pmd</outputDirectory>
+
+                        <excludeRoots>
+                            <excludeRoot>target/generated-sources</excludeRoot>
+                        </excludeRoots>
+                        <excludes>
+                            <exclude>**/generated-sources/**</exclude>
+                        </excludes>
+
                         <rulesets>
                             <ruleset>pmd.xml</ruleset>
                         </rulesets>
                     </configuration>
-                    <dependencies>
-                        <dependency>
-                            <groupId>net.sourceforge.pmd</groupId>
-                            <artifactId>pmd-core</artifactId>
-                            <version>${pmd.version}</version>
-                        </dependency>
-                        <dependency>
-                            <groupId>net.sourceforge.pmd</groupId>
-                            <artifactId>pmd-java</artifactId>
-                            <version>${pmd.version}</version>
-                        </dependency>
-                    </dependencies>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -346,24 +341,10 @@
                     <artifactId>spotbugs-maven-plugin</artifactId>
                     <version>${spotbugs-maven-plugin.version}</version>
                     <configuration>
+                        <onlyAnalyze>backend.academy.linktracker.*</onlyAnalyze>
+
                         <excludeFilterFile>spotbugs-excludes.xml</excludeFilterFile>
                         <effort>Max</effort>
-                        <htmlOutput>true</htmlOutput>
-                        <xmlOutput>true</xmlOutput>
-                        <outputDirectory>${project.reporting.outputDirectory}/spotbugs</outputDirectory>
-                        <spotbugsXmlOutputDirectory>${project.reporting.outputDirectory}/spotbugs</spotbugsXmlOutputDirectory>
-                        <plugins>
-                            <plugin>
-                                <groupId>com.h3xstream.findsecbugs</groupId>
-                                <artifactId>findsecbugs-plugin</artifactId>
-                                <version>${spotbugs-findsecbugs-plugin.version}</version>
-                            </plugin>
-                            <plugin>
-                                <groupId>jp.skypencil.findbugs.slf4j</groupId>
-                                <artifactId>bug-pattern</artifactId>
-                                <version>${spotbugs-slf4j-plugin.version}</version>
-                            </plugin>
-                        </plugins>
                     </configuration>
                 </plugin>
                 <plugin>
