@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class AiAgentApplication {
 
-    static void main(String[] args) {
-        SpringApplication.run(AiAgentApplication.class, args);
-    }
+  static void main(String[] args) {
+    SpringApplication.run(AiAgentApplication.class, args);
+  }
 }

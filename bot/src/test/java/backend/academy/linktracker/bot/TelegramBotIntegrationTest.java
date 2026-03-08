@@ -8,6 +8,7 @@ import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import org.instancio.Instancio;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,63 +16,122 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest
+@SpringBootTest(properties = {"app.scrapper-url=http://localhost:${wiremock.server.port}"})
 @ActiveProfiles("test")
 @EnableWireMock
 class TelegramBotIntegrationTest {
 
-    @Autowired
-    private BotMessageProcessor botMessageProcessor;
+  @Autowired private BotMessageProcessor botMessageProcessor;
 
-    @Test
-    @DisplayName("FR 1.1: Ответ на /start")
-    void shouldReturnWelcomeMessageOnStartCommand() {
-        long chatId = 12345L;
-        Update update = createUpdate("/start", chatId);
+  @BeforeEach
+  void setUp() {
+    resetAllRequests();
 
-        botMessageProcessor.processUpdate(update);
+    stubFor(get(urlPathEqualTo("/links")).willReturn(okJson("{\"links\": [], \"size\": 0}")));
 
-        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
-                .withRequestBody(containing("chat_id=" + chatId))
-                .withRequestBody(containing("text=")));
-    }
+    stubFor(
+        post(urlPathEqualTo("/links"))
+            .willReturn(okJson("{\"id\": 1, \"url\": \"https://github.com/1\"}")));
 
-    @Test
-    @DisplayName("FR 1.2: Ответ на /help")
-    void shouldReturnHelpMessageOnHelpCommand() {
-        long chatId = 54321L;
-        Update update = createUpdate("/help", chatId);
+    stubFor(post(urlMatching("/tg-chat/.*")).willReturn(ok()));
+  }
 
-        botMessageProcessor.processUpdate(update);
+  @Test
+  @DisplayName("FR 1.1: Ответ на /start")
+  void shouldReturnWelcomeMessageOnStartCommand() {
+    long chatId = 12345L;
+    botMessageProcessor.processUpdate(createUpdate("/start", chatId));
 
-        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
-                .withRequestBody(containing("chat_id=" + chatId))
-                .withRequestBody(containing("text=")));
-    }
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=" + chatId)));
+  }
 
-    @Test
-    @DisplayName("FR 2: Неизвестная команда")
-    void shouldReturnErrorMessageOnUnknownCommand() {
-        long chatId = 999L;
-        Update update = createUpdate("/unknown", chatId);
+  @Test
+  @DisplayName("FR 1.1: Диалог /track -> ввод ссылки -> ввод тегов")
+  void shouldFollowTrackDialogue() {
+    long chatId = 777L;
 
-        botMessageProcessor.processUpdate(update);
+    botMessageProcessor.processUpdate(createUpdate("/track", chatId));
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=777"))
+            .withRequestBody(containing("%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D1%83"))); // "ссылку"
 
-        verify(postRequestedFor(urlMatching("/.*/sendMessage"))
-                .withRequestBody(containing("chat_id=" + chatId))
-                .withRequestBody(containing("text=")));
-    }
+    botMessageProcessor.processUpdate(createUpdate("https://github.com/user/repo", chatId));
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=777"))
+            .withRequestBody(containing("%D1%82%D0%B5%D0%B3%D0%B8"))); // "теги"
 
-    private Update createUpdate(String text, long chatId) {
-        Chat mockChat = Instancio.of(Chat.class).set(field(Chat::id), chatId).create();
+    botMessageProcessor.processUpdate(createUpdate("java", chatId));
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=777"))
+            .withRequestBody(
+                containing("%D1%83%D1%81%D0%BF%D0%B5%D1%88%D0%BD%D0%BE"))); // "успешно"
+  }
 
-        Message mockMessage = Instancio.of(Message.class)
-                .set(field(Message::text), text)
-                .set(field(Message::chat), mockChat)
-                .create();
+  @Test
+  @DisplayName("FR 1.2: Диалог /untrack -> ввод ссылки")
+  void shouldFollowUntrackDialogue() {
+    long chatId = 444L;
 
-        return Instancio.of(Update.class)
-                .set(field(Update::message), mockMessage)
-                .create();
-    }
+    botMessageProcessor.processUpdate(createUpdate("/untrack", chatId));
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=444"))
+            .withRequestBody(
+                containing("%D0%92%D0%B2%D0%B5%D0%B4%D0%B8%D1%82%D0%B5"))); // "Введите"
+
+    stubFor(
+        delete(urlPathEqualTo("/links"))
+            .willReturn(okJson("{\"url\":\"https://github.com/user/repo\"}")));
+
+    botMessageProcessor.processUpdate(createUpdate("https://github.com/user/repo", chatId));
+
+    verify(
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=444"))
+            .withRequestBody(
+                containing("%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B0"))); // "удалена"
+  }
+
+  @Test
+  @DisplayName("FR 1.3: Фильтрация /list <tag>")
+  void shouldFilterListByTag() {
+    long chatId = 888L;
+
+    stubFor(
+        get(urlPathEqualTo("/links"))
+            .willReturn(
+                okJson(
+                    """
+            {
+              "links": [
+                {"url": "https://github.com/1", "tags": ["java"]},
+                {"url": "https://github.com/2", "tags": ["python"]}
+              ],
+              "size": 2
+            }
+            """)));
+
+    botMessageProcessor.processUpdate(createUpdate("/list java", chatId));
+
+    verify(
+        moreThanOrExactly(1),
+        postRequestedFor(urlMatching("/.*/sendMessage"))
+            .withRequestBody(containing("chat_id=888"))
+            .withRequestBody(matching(".*https%3A%2F%2Fgithub.com%2F1.*")));
+  }
+
+  private Update createUpdate(String text, long chatId) {
+    Chat mockChat = Instancio.of(Chat.class).set(field(Chat::id), chatId).create();
+    Message mockMessage =
+        Instancio.of(Message.class)
+            .set(field(Message::text), text)
+            .set(field(Message::chat), mockChat)
+            .create();
+    return Instancio.of(Update.class).set(field(Update::message), mockMessage).create();
+  }
 }

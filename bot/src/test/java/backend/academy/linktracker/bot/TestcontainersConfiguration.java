@@ -9,24 +9,24 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 
-    // Uncomment to start PostgreSQLContainer
-    // @Bean
-    // @ServiceConnection
-    PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
-    }
+  // Uncomment to start PostgreSQLContainer
+  // @Bean
+  // @ServiceConnection
+  PostgreSQLContainer postgresContainer() {
+    return new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+  }
 
-    // Uncomment to start RedisContainer
-    // @Bean
-    // @ServiceConnection
-    RedisContainer redisContainer() {
-        return new RedisContainer(DockerImageName.parse("redis:8.2-alpine"));
-    }
+  // Uncomment to start RedisContainer
+  // @Bean
+  // @ServiceConnection
+  RedisContainer redisContainer() {
+    return new RedisContainer(DockerImageName.parse("redis:8.2-alpine"));
+  }
 
-    // Uncomment to start KafkaContainer
-    // @Bean
-    // @ServiceConnection
-    KafkaContainer kafkaContainer() {
-        return new KafkaContainer(DockerImageName.parse("apache/kafka-native:4.1.1"));
-    }
+  // Uncomment to start KafkaContainer
+  // @Bean
+  // @ServiceConnection
+  KafkaContainer kafkaContainer() {
+    return new KafkaContainer(DockerImageName.parse("apache/kafka-native:4.1.1"));
+  }
 }

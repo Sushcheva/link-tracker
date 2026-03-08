@@ -9,31 +9,32 @@ import org.springframework.stereotype.Component;
 @Component
 public class HelpCommand implements Command {
 
-    private final ApplicationContext context;
+  private final ApplicationContext context;
 
-    public HelpCommand(ApplicationContext context) {
-        this.context = context;
-    }
+  public HelpCommand(ApplicationContext context) {
+    this.context = context;
+  }
 
-    @Override
-    public String command() {
-        return "/help";
-    }
+  @Override
+  public String command() {
+    return "/help";
+  }
 
-    @Override
-    public String description() {
-        return "Показать список доступных команд";
-    }
+  @Override
+  public String description() {
+    return "Показать список доступных команд";
+  }
 
-    @Override
-    public SendMessage handle(Update update) {
-        var allCommands = context.getBeansOfType(Command.class).values();
+  @Override
+  public SendMessage handle(Update update) {
+    var allCommands = context.getBeansOfType(Command.class).values();
 
-        String message = "Доступные команды:\n"
-                + allCommands.stream()
-                        .map(c -> c.command() + " — " + c.description())
-                        .collect(Collectors.joining("\n"));
+    String message =
+        "Доступные команды:\n"
+            + allCommands.stream()
+                .map(c -> c.command() + " — " + c.description())
+                .collect(Collectors.joining("\n"));
 
-        return new SendMessage(update.message().chat().id(), message);
-    }
+    return new SendMessage(update.message().chat().id(), message);
+  }
 }

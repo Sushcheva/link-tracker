@@ -12,10 +12,7 @@
     <packaging>jar</packaging>
 
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aspectj</artifactId>
@@ -134,6 +131,10 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
@@ -161,6 +162,12 @@
             <groupId>org.wiremock.integrations</groupId>
             <artifactId>wiremock-spring-boot-standalone</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+            <version>0.2.6</version>
         </dependency>
         <dependency>
             <groupId>org.wiremock</groupId>
@@ -191,6 +198,71 @@
 
     <build>
         <plugins>
+            <plugin>
+
+                <groupId>org.openapitools</groupId>
+
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+
+                <version>7.10.0</version>
+
+                <executions>
+
+                    <execution>
+
+                        <goals>
+
+                            <goal>generate</goal>
+
+                        </goals>
+
+                        <configuration>
+
+                            <inputSpec>${project.basedir}/src/main/resources/scrapper-api.yaml</inputSpec>
+
+                            <generatorName>spring</generatorName>
+
+                            <library>spring-boot</library>
+
+                            <apiPackage>backend.academy.linktracker.scrapper.api</apiPackage>
+
+                            <modelPackage>backend.academy.linktracker.scrapper.dto</modelPackage>
+
+                            <configOptions>
+
+                                <interfaceOnly>true</interfaceOnly>
+                                <useSpringBoot3>true</useSpringBoot3>
+
+                                <useTags>true</useTags>
+
+                                <skipDefaultInterface>true</skipDefaultInterface>
+
+                            </configOptions>
+
+                        </configuration>
+
+                    </execution>
+                    <execution>
+                        <id>generate-bot-models-for-scrapper</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${project.basedir}/../bot/src/main/resources/bot-api.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <library>spring-boot</library>
+                            <modelPackage>backend.academy.linktracker.scrapper.dto.bot</modelPackage>
+                            <generateApis>false</generateApis>
+                            <configOptions>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <interfaceOnly>true</interfaceOnly>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+
+                </executions>
+
+            </plugin>
             <!-- .proto gRPC compilation: -->
             <!-- <plugin> -->
             <!--     <groupId>io.github.ascopes</groupId> -->
@@ -207,7 +279,11 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>backend.academy.linktracker.scrapper.ScrapperApplication</mainClass>
+                </configuration>
             </plugin>
+
         </plugins>
     </build>
 

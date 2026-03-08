@@ -83,7 +83,6 @@
 
     <dependencyManagement>
         <dependencies>
-
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
@@ -266,7 +265,16 @@
                                 <version>${palantir-java-format.version}</version>
                                 <style>PALANTIR</style>
                             </palantirJavaFormat>
+                            <includes>
+                                <include>src/main/java/**/*.java</include>
+                                <include>src/test/java/**/*.java</include>
+                            </includes>
+                            <excludes>
+                                <exclude>**/target/generated-sources/**</exclude>
+                            </excludes>
+                            <googleJavaFormat/>
                         </java>
+
                         <pom>
                             <sortPom>
                                 <expandEmptyElements>false</expandEmptyElements>
