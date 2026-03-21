@@ -15,9 +15,8 @@ public class TelegramConfiguration {
   @Bean
   public ScrapperClient scrapperClient(
       RestClient.Builder builder,
-      @Value("${app.scrapper-url:http://localhost:8080}") String baseUrl // Добавь @Value
-      ) {
-    RestClient restClient = builder.baseUrl(baseUrl).build(); // Используй переменную!
+      @Value("${app.scrapper-url:http://localhost:8080}") String baseUrl) {
+    RestClient restClient = builder.baseUrl(baseUrl).build();
     HttpServiceProxyFactory factory =
         HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build();
     return factory.createClient(ScrapperClient.class);

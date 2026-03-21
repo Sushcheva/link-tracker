@@ -4,9 +4,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.bot.controller.UpdatesController;
-import backend.academy.linktracker.bot.service.BotMessageProcessor; // ПРОВЕРЬ ИМЯ СВОЕГО СЕРВИСА
+import backend.academy.linktracker.bot.service.BotMessageProcessor;
 import backend.academy.linktracker.scrapper.dto.bot.LinkUpdate;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pengrad.telegrambot.TelegramBot;
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(UpdatesController.class) // Тестируем только этот контроллер
+@WebMvcTest(UpdatesController.class)
 class UpdatesControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -26,7 +27,7 @@ class UpdatesControllerTest {
 
   @MockitoBean private BotMessageProcessor botMessageProcessor;
 
-  @MockitoBean private com.pengrad.telegrambot.TelegramBot telegramBot;
+  @MockitoBean private TelegramBot telegramBot;
 
   @Test
   @DisplayName("Контракт: POST /updates возвращает 200 при валидных данных")
@@ -35,7 +36,7 @@ class UpdatesControllerTest {
         new LinkUpdate()
             .id(1L)
             .url(URI.create("https://github.com/user/repo"))
-            .description("New commit found")
+            .description("New update")
             .tgChatIds(List.of(12345L));
 
     mockMvc
@@ -47,10 +48,20 @@ class UpdatesControllerTest {
   }
 
   @Test
-  @DisplayName("Контракт: POST /updates возвращает 400 при некорректных данных")
-  void shouldReturn400OnInvalidData() throws Exception {
+  @DisplayName("Контракт: POST /updates возвращает 400 при пустом теле")
+  void shouldReturn400OnEmptyBody() throws Exception {
     mockMvc
         .perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("{}"))
-        .andExpect(status().is4xxClientError());
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Контракт: POST /updates возвращает 400 при отсутствии обязательных полей")
+  void shouldReturn400OnMissingFields() throws Exception {
+    String invalidJson = "{\"id\": 1, \"description\": \"test\", \"tgChatIds\": [1]}";
+
+    mockMvc
+        .perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(invalidJson))
+        .andExpect(status().isBadRequest());
   }
 }

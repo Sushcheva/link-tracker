@@ -5,7 +5,7 @@ import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.repository.InMemoryLinkRepository;
+import backend.academy.linktracker.scrapper.repository.LinkRepository; // Интерфейс!
 import backend.academy.linktracker.scrapper.service.LinkService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ScrapperController implements DefaultApi {
 
   private final LinkService linkService;
-  private final InMemoryLinkRepository chatRepository;
+  private final LinkRepository chatRepository; // Только интерфейс
 
   @Override
   public ResponseEntity<LinkResponse> linksPost(Long tgChatId, AddLinkRequest addLinkRequest) {
@@ -29,7 +29,6 @@ public class ScrapperController implements DefaultApi {
   @Override
   public ResponseEntity<ListLinksResponse> linksGet(Long tgChatId) {
     List<LinkResponse> linkResponses = linkService.listAllExtended(tgChatId);
-
     return ResponseEntity.ok(
         new ListLinksResponse().links(linkResponses).size(linkResponses.size()));
   }

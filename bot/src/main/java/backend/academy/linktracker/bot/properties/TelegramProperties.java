@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.properties;
 import jakarta.validation.constraints.NotEmpty;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,4 +29,5 @@ public class TelegramProperties {
   private Duration updateListenerSleep = Duration.ofSeconds(1);
 
   private boolean debug;
+  private List<String> supportedHosts;
 }

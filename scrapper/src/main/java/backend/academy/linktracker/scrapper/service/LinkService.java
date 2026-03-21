@@ -1,8 +1,8 @@
 package backend.academy.linktracker.scrapper.service;
 
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
-import backend.academy.linktracker.scrapper.exception.ResourceNotFoundException;
-import backend.academy.linktracker.scrapper.repository.InMemoryLinkRepository;
+import backend.academy.linktracker.scrapper.exception.BadRequestException;
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class LinkService {
-  private final InMemoryLinkRepository repository;
+  private final LinkRepository repository;
 
   public LinkResponse addLink(Long chatId, URI url, List<String> tags) {
     if (!repository.isChatRegistered(chatId)) {
-      throw new ResourceNotFoundException("Chat not found");
+      throw new BadRequestException("Chat with ID " + chatId + " is not registered");
     }
 
     repository.addLink(chatId, url, tags);
@@ -29,7 +29,7 @@ public class LinkService {
 
   public List<LinkResponse> listAllExtended(Long chatId) {
     if (!repository.isChatRegistered(chatId)) {
-      throw new ResourceNotFoundException("Chat not found");
+      throw new BadRequestException("Chat not found");
     }
     return repository.getLinksEntities(chatId).stream()
         .map(le -> new LinkResponse().id(le.getId()).url(le.getUrl()).tags(le.getTags()))
@@ -38,7 +38,7 @@ public class LinkService {
 
   public void removeLink(Long chatId, URI url) {
     if (!repository.isChatRegistered(chatId)) {
-      throw new ResourceNotFoundException("Chat not found");
+      throw new BadRequestException("Chat not found");
     }
     repository.removeLink(chatId, url);
   }

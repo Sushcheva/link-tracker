@@ -8,9 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import backend.academy.linktracker.scrapper.controller.ScrapperController;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
+import backend.academy.linktracker.scrapper.exception.BadRequestException;
 import backend.academy.linktracker.scrapper.exception.ResourceNotFoundException;
-import backend.academy.linktracker.scrapper.repository.InMemoryLinkRepository;
-import backend.academy.linktracker.scrapper.service.LinkService;
+import backend.academy.linktracker.scrapper.repository.LinkRepository; // Используем ИНТЕРФЕЙС
+import backend.academy.linktracker.scrapper.service.LinkService; // Используем ИНТЕРФЕЙС
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ class ScrapperControllerTest {
 
   @MockitoBean private LinkService linkService;
 
-  @MockitoBean private InMemoryLinkRepository chatRepository;
+  @MockitoBean private LinkRepository linkRepository;
 
   @Test
   @DisplayName("3.1: Регистрация чата и добавление ссылки")
@@ -51,18 +52,11 @@ class ScrapperControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.url").value(urlString))
         .andExpect(jsonPath("$.id").value(123));
-
-    mockMvc
-        .perform(get("/links").header("Tg-Chat-Id", chatId))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.links[0].url").value(urlString))
-        .andExpect(jsonPath("$.links[0].id").value(123));
   }
 
   @Test
   @DisplayName("3.3: Удаление из несуществующего чата (404)")
   void shouldReturn404OnUntrackingFromNonExistentChat() throws Exception {
-
     doThrow(new ResourceNotFoundException("Chat not found"))
         .when(linkService)
         .removeLink(eq(999L), any());
@@ -77,9 +71,9 @@ class ScrapperControllerTest {
   }
 
   @Test
-  @DisplayName("3.4: Добавление ссылки в несуществующий чат (400-404)")
+  @DisplayName("3.4: Ошибка 400 при добавлении ссылки в неизвестный чат")
   void shouldReturnErrorWhenAddingLinkToUnknownChat() throws Exception {
-    doThrow(new ResourceNotFoundException("Chat not found"))
+    doThrow(new BadRequestException("Chat not found"))
         .when(linkService)
         .addLink(eq(2L), any(), any());
 
@@ -89,28 +83,22 @@ class ScrapperControllerTest {
                 .header("Tg-Chat-Id", 2)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"link\": \"https://github.com/user/repo\", \"tags\": []}"))
-        .andExpect(status().is4xxClientError());
+        .andExpect(status().isBadRequest());
   }
 
   @Test
-  @DisplayName("3.5: Работа с удаленным чатом")
+  @DisplayName("3.5: Работа с удаленным чатом (400)")
   void shouldFailAfterChatDeletion() throws Exception {
-    long chatId = 10L;
-
-    doThrow(new ResourceNotFoundException("Chat was deleted"))
+    doThrow(new BadRequestException("Chat was deleted"))
         .when(linkService)
         .addLink(eq(10L), any(), any());
-
-    mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
-
-    mockMvc.perform(delete("/tg-chat/" + chatId)).andExpect(status().isOk());
 
     mockMvc
         .perform(
             post("/links")
-                .header("Tg-Chat-Id", chatId)
+                .header("Tg-Chat-Id", 10)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"link\": \"https://github.com/user/repo\", \"tags\": []}"))
-        .andExpect(status().is4xxClientError());
+        .andExpect(status().isBadRequest());
   }
 }

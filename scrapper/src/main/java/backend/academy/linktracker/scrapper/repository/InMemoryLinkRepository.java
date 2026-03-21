@@ -12,7 +12,7 @@ import lombok.Setter;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class InMemoryLinkRepository {
+public class InMemoryLinkRepository implements LinkRepository {
 
   @Getter
   @Setter
@@ -28,7 +28,8 @@ public class InMemoryLinkRepository {
   private final Map<Long, Set<LinkEntity>> chatLinks = new ConcurrentHashMap<>();
 
   public void registerChat(long chatId) {
-    chatLinks.putIfAbsent(chatId, ConcurrentHashMap.newKeySet());
+
+    chatLinks.computeIfAbsent(chatId, k -> ConcurrentHashMap.newKeySet());
   }
 
   public void removeChat(long chatId) {

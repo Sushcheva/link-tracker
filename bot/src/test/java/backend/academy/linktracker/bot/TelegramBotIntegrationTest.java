@@ -14,24 +14,38 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest(properties = {"app.scrapper-url=http://localhost:${wiremock.server.port}"})
+@SpringBootTest(
+    properties = {
+      "app.external-api.scrapper-url=http://localhost:${wiremock.server.port}",
+      "app.external-api.bot-url=http://localhost:${wiremock.server.port}"
+    })
 @ActiveProfiles("test")
 @EnableWireMock
 class TelegramBotIntegrationTest {
 
   @Autowired private BotMessageProcessor botMessageProcessor;
 
+  @DynamicPropertySource
+  static void configureProperties(DynamicPropertyRegistry registry) {
+    registry.add("app.scrapper-url", () -> "http://localhost:${wiremock.server.port}");
+    registry.add("app.telegram.url", () -> "http://localhost:${wiremock.server.port}/");
+  }
+
   @BeforeEach
   void setUp() {
-    resetAllRequests();
+    reset();
+    stubFor(
+        post(urlMatching(".*/sendMessage")).willReturn(okJson("{\"ok\": true, \"result\": {}}")));
 
     stubFor(get(urlPathEqualTo("/links")).willReturn(okJson("{\"links\": [], \"size\": 0}")));
 
     stubFor(
         post(urlPathEqualTo("/links"))
-            .willReturn(okJson("{\"id\": 1, \"url\": \"https://github.com/1\"}")));
+            .willReturn(okJson("{\"id\": 1, \"url\": \"https://github.com/user/repo\"}")));
 
     stubFor(post(urlMatching("/tg-chat/.*")).willReturn(ok()));
   }
@@ -56,20 +70,19 @@ class TelegramBotIntegrationTest {
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=777"))
-            .withRequestBody(containing("%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D1%83"))); // "ссылку"
+            .withRequestBody(containing("%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D1%83")));
 
     botMessageProcessor.processUpdate(createUpdate("https://github.com/user/repo", chatId));
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=777"))
-            .withRequestBody(containing("%D1%82%D0%B5%D0%B3%D0%B8"))); // "теги"
+            .withRequestBody(containing("%D1%82%D0%B5%D0%B3%D0%B8")));
 
     botMessageProcessor.processUpdate(createUpdate("java", chatId));
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=777"))
-            .withRequestBody(
-                containing("%D1%83%D1%81%D0%BF%D0%B5%D1%88%D0%BD%D0%BE"))); // "успешно"
+            .withRequestBody(containing("%D1%83%D1%81%D0%BF%D0%B5%D1%88%D0%BD%D0%BE")));
   }
 
   @Test
@@ -81,8 +94,7 @@ class TelegramBotIntegrationTest {
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=444"))
-            .withRequestBody(
-                containing("%D0%92%D0%B2%D0%B5%D0%B4%D0%B8%D1%82%D0%B5"))); // "Введите"
+            .withRequestBody(containing("%D0%92%D0%B2%D0%B5%D0%B4%D0%B8%D1%82%D0%B5")));
 
     stubFor(
         delete(urlPathEqualTo("/links"))
@@ -93,8 +105,7 @@ class TelegramBotIntegrationTest {
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=444"))
-            .withRequestBody(
-                containing("%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B0"))); // "удалена"
+            .withRequestBody(containing("%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B0")));
   }
 
   @Test

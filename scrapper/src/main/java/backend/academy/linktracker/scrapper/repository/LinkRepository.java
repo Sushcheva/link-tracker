@@ -1,0 +1,28 @@
+package backend.academy.linktracker.scrapper.repository;
+
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
+public interface LinkRepository {
+  void registerChat(long chatId);
+
+  void removeChat(long chatId);
+
+  boolean isChatRegistered(long chatId);
+
+  void addLink(long chatId, URI link, List<String> tags);
+
+  void removeLink(long chatId, URI link);
+
+  List<InMemoryLinkRepository.LinkEntity> getLinksEntities(long chatId);
+
+  List<URI> getLinks(long chatId);
+
+  List<Long> getChatsByLink(URI uri);
+
+  Map<URI, OffsetDateTime> getAllLinksWithLastUpdate();
+
+  void updateLastCheckTime(URI uri, OffsetDateTime newTime);
+}

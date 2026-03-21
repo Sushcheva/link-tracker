@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.exception;
 
 import backend.academy.linktracker.scrapper.dto.ApiErrorResponse;
 import java.util.Arrays;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,27 +13,26 @@ public class ScrapperExceptionHandler {
 
   @ExceptionHandler(ResourceNotFoundException.class)
   public ResponseEntity<ApiErrorResponse> handleNotFound(ResourceNotFoundException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(
-            new ApiErrorResponse()
-                .description("Resource not found")
-                .code(HttpStatus.NOT_FOUND.toString())
-                .exceptionName(ex.getClass().getSimpleName())
-                .exceptionMessage(ex.getMessage())
-                .stacktrace(
-                    Arrays.stream(ex.getStackTrace()).map(StackTraceElement::toString).toList()));
+    return buildResponse(ex, HttpStatus.NOT_FOUND, "Resource not found");
   }
 
-  @ExceptionHandler(AlreadyTrackingException.class)
-  public ResponseEntity<ApiErrorResponse> handleAlreadyTracking(ResourceNotFoundException ex) {
-    return ResponseEntity.status(HttpStatus.CONFLICT)
+  @ExceptionHandler({BadRequestException.class, AlreadyTrackingException.class})
+  public ResponseEntity<ApiErrorResponse> handleBadRequest(RuntimeException ex) {
+    return buildResponse(ex, HttpStatus.BAD_REQUEST, "Invalid request parameters");
+  }
+
+  private ResponseEntity<ApiErrorResponse> buildResponse(
+      Exception ex, HttpStatus status, String description) {
+    List<String> stacktrace =
+        Arrays.stream(ex.getStackTrace()).map(StackTraceElement::toString).toList();
+
+    return ResponseEntity.status(status)
         .body(
             new ApiErrorResponse()
-                .description("Already tracking this link")
-                .code("409")
+                .description(description)
+                .code(String.valueOf(status.value()))
                 .exceptionName(ex.getClass().getSimpleName())
                 .exceptionMessage(ex.getMessage())
-                .stacktrace(
-                    Arrays.stream(ex.getStackTrace()).map(StackTraceElement::toString).toList()));
+                .stacktrace(stacktrace));
   }
 }

@@ -6,8 +6,17 @@ spring:
     name: scrapper
 
 app:
+  scheduler:
+    enable: true
+    interval: 60s # Вот этого не хватало!
+
+  external-api:
+    github-url: "https://api.github.com"
+    stackoverflow-url: "https://api.stackexchange.com/2.3"
+    bot-url: "http://localhost:8080"
+
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY:dummy}
+    access-token: ${STACKOVERFLOW_ACCESS_TOKEN:dummy_token}
   github:
-    token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${GITHUB_TOKEN:dummy}

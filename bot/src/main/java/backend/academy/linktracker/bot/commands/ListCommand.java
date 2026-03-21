@@ -26,7 +26,7 @@ public class ListCommand implements Command {
     long chatId = update.message().chat().id();
     try {
       var response = scrapperClient.getLinks(chatId);
-      var links = response.getLinks(); // Достаем список
+      var links = response.getLinks();
 
       if (links == null || links.isEmpty()) {
         return new SendMessage(chatId, "Вы пока не отслеживаете ни одной ссылки.");

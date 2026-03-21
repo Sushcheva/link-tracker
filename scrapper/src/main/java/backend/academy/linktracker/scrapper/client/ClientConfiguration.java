@@ -1,6 +1,8 @@
 package backend.academy.linktracker.scrapper.client;
 
+import backend.academy.linktracker.scrapper.properties.ExternalApiProperties;
 import backend.academy.linktracker.scrapper.properties.GithubProperties;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
@@ -8,31 +10,37 @@ import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 @Configuration
+@RequiredArgsConstructor
 public class ClientConfiguration {
 
+  private final ExternalApiProperties apiProps;
+
   @Bean
-  public GitHubClient gitHubClient(RestClient.Builder builder, GithubProperties props) {
+  public GitHubClient gitHubClient(RestClient.Builder builder, GithubProperties githubAuth) {
     RestClient restClient =
         builder
-            .baseUrl("https://api.github.com")
-            .defaultHeader("Authorization", "Bearer " + props.getToken())
+            .baseUrl(apiProps.getGithubUrl())
+            .defaultHeader("Authorization", "Bearer " + githubAuth.getToken())
             .build();
-    HttpServiceProxyFactory factory =
-        HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build();
-    return factory.createClient(GitHubClient.class);
+
+    return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
+        .build()
+        .createClient(GitHubClient.class);
   }
 
   @Bean
   public StackOverflowClient stackOverflowClient(RestClient.Builder builder) {
-    RestClient restClient = builder.baseUrl("https://api.stackexchange.com/2.3").build();
-    HttpServiceProxyFactory factory =
-        HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build();
-    return factory.createClient(StackOverflowClient.class);
+    RestClient restClient = builder.baseUrl(apiProps.getStackoverflowUrl()).build();
+
+    return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
+        .build()
+        .createClient(StackOverflowClient.class);
   }
 
   @Bean
   public BotClient botClient(RestClient.Builder builder) {
-    RestClient restClient = builder.baseUrl("http://localhost:8080").build();
+    RestClient restClient = builder.baseUrl(apiProps.getBotUrl()).build();
+
     return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
         .build()
         .createClient(BotClient.class);

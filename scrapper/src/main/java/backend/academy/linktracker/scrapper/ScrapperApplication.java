@@ -5,12 +5,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@EnableScheduling
 @SpringBootApplication
-@ConfigurationPropertiesScan
+@EnableScheduling
+@ConfigurationPropertiesScan(
+    "backend.academy.linktracker.scrapper.properties") // Укажи путь к пакетам с properties
 public class ScrapperApplication {
-
-  static void main(String[] args) {
+  public static void main(String[] args) {
     SpringApplication.run(ScrapperApplication.class, args);
   }
 }
