@@ -6,6 +6,7 @@ spring:
     name: scrapper
 
 app:
+  access-type: jpa
   scheduler:
     enable: true
     interval: 60s # Вот этого не хватало!

@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import backend.academy.linktracker.scrapper.domain.entity.LinkEntity;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -16,7 +17,7 @@ public interface LinkRepository {
 
   void removeLink(long chatId, URI link);
 
-  List<InMemoryLinkRepository.LinkEntity> getLinksEntities(long chatId);
+  List<LinkEntity> getLinksEntities(long chatId);
 
   List<URI> getLinks(long chatId);
 

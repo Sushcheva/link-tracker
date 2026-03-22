@@ -21,9 +21,9 @@ public class LinkService {
     repository.addLink(chatId, url, tags);
 
     return repository.getLinksEntities(chatId).stream()
-        .filter(le -> le.getUrl().equals(url))
+        .filter(le -> le.url().equals(url))
         .findFirst()
-        .map(le -> new LinkResponse().id(le.getId()).url(le.getUrl()).tags(le.getTags()))
+        .map(le -> new LinkResponse().id(le.id()).url(le.url()).tags(le.tags()))
         .orElseThrow();
   }
 
@@ -32,7 +32,7 @@ public class LinkService {
       throw new BadRequestException("Chat not found");
     }
     return repository.getLinksEntities(chatId).stream()
-        .map(le -> new LinkResponse().id(le.getId()).url(le.getUrl()).tags(le.getTags()))
+        .map(le -> new LinkResponse().id(le.id()).url(le.url()).tags(le.tags()))
         .toList();
   }
 
