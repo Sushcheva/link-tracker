@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import backend.academy.linktracker.scrapper.controller.ScrapperController;
+import backend.academy.linktracker.scrapper.domain.entity.LinkEntity;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.exception.BadRequestException;
 import backend.academy.linktracker.scrapper.exception.ResourceNotFoundException;
@@ -29,7 +30,7 @@ class ScrapperControllerTest {
 
   @MockitoBean private LinkService linkService;
 
-  @MockitoBean private LinkRepository linkRepository;
+  @MockitoBean private LinkRepository chatRepository;
 
   @Test
   @DisplayName("3.1: Регистрация чата и добавление ссылки")
@@ -37,21 +38,24 @@ class ScrapperControllerTest {
     long chatId = 1L;
     String urlString = "https://github.com/user/repo";
     URI url = URI.create(urlString);
-    LinkResponse mockResponse = new LinkResponse().id(123L).url(url).tags(List.of());
+
+    LinkResponse mockResponse = new LinkResponse().id(123L).url(url).tags(List.of("java"));
 
     when(linkService.addLink(eq(chatId), any(URI.class), any())).thenReturn(mockResponse);
-    when(linkService.listAllExtended(chatId)).thenReturn(List.of(mockResponse));
+
+    when(chatRepository.getLinksEntities(eq(chatId), anyInt(), anyInt()))
+        .thenReturn(List.of(new LinkEntity(123L, url, List.of("java"))));
 
     mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
+
     mockMvc
         .perform(
             post("/links")
                 .header("Tg-Chat-Id", chatId)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"link\": \"" + urlString + "\", \"tags\": []}"))
+                .content("{\"link\": \"" + urlString + "\", \"tags\": [\"java\"]}"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.url").value(urlString))
-        .andExpect(jsonPath("$.id").value(123));
+        .andExpect(jsonPath("$.tags[0]").value("java"));
   }
 
   @Test

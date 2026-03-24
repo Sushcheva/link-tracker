@@ -30,3 +30,5 @@ CREATE TABLE IF NOT EXISTS link_tags (
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_links_url ON links(url);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_chat_id ON subscriptions(chat_id);
+ALTER TABLE link_tags ADD CONSTRAINT unique_chat_link_tag UNIQUE (subscription_chat_id, subscription_link_id, tag_name);

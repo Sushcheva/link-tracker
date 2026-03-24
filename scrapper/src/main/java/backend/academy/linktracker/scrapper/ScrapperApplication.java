@@ -7,8 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-@ConfigurationPropertiesScan(
-    "backend.academy.linktracker.scrapper.properties") // Укажи путь к пакетам с properties
+@ConfigurationPropertiesScan("backend.academy.linktracker.scrapper.properties")
 public class ScrapperApplication {
   public static void main(String[] args) {
     SpringApplication.run(ScrapperApplication.class, args);

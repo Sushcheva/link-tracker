@@ -9,6 +9,14 @@ import java.util.Map;
 public interface LinkRepository {
   void registerChat(long chatId);
 
+  List<LinkEntity> getLinksEntities(long chatId, int limit, int offset);
+
+  void addTag(long chatId, URI link, String tag);
+
+  void removeTag(long chatId, URI link, String tag);
+
+  List<String> getTags(long chatId, URI link);
+
   void removeChat(long chatId);
 
   boolean isChatRegistered(long chatId);
@@ -23,7 +31,7 @@ public interface LinkRepository {
 
   List<Long> getChatsByLink(URI uri);
 
-  Map<URI, OffsetDateTime> getAllLinksWithLastUpdate();
+  Map<URI, OffsetDateTime> getAllLinksWithLastUpdate(int limit, int offset);
 
   void updateLastCheckTime(URI uri, OffsetDateTime newTime);
 }

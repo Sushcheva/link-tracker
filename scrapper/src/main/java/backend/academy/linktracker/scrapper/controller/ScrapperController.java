@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ScrapperController implements DefaultApi {
 
   private final LinkService linkService;
-  private final LinkRepository chatRepository; // Только интерфейс
+  private final LinkRepository chatRepository;
 
   @Override
   public ResponseEntity<LinkResponse> linksPost(Long tgChatId, AddLinkRequest addLinkRequest) {
@@ -28,7 +28,15 @@ public class ScrapperController implements DefaultApi {
 
   @Override
   public ResponseEntity<ListLinksResponse> linksGet(Long tgChatId) {
-    List<LinkResponse> linkResponses = linkService.listAllExtended(tgChatId);
+
+    int limit = 100;
+    int offset = 0;
+
+    var links = chatRepository.getLinksEntities(tgChatId, limit, offset);
+
+    List<LinkResponse> linkResponses =
+        links.stream().map(l -> new LinkResponse().id(l.id()).url(l.url())).toList();
+
     return ResponseEntity.ok(
         new ListLinksResponse().links(linkResponses).size(linkResponses.size()));
   }

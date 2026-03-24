@@ -41,12 +41,23 @@ class TelegramBotIntegrationTest {
     stubFor(
         post(urlMatching(".*/sendMessage")).willReturn(okJson("{\"ok\": true, \"result\": {}}")));
 
-    stubFor(get(urlPathEqualTo("/links")).willReturn(okJson("{\"links\": [], \"size\": 0}")));
+    stubFor(
+        get(urlPathEqualTo("/links"))
+            .willReturn(
+                okJson(
+                    """
+            {
+              "links": [
+                {"id": 1, "url": "https://github.com/user/repo", "tags": ["java"]}
+              ],
+              "size": 1
+            }
+            """)));
 
     stubFor(
         post(urlPathEqualTo("/links"))
-            .willReturn(okJson("{\"id\": 1, \"url\": \"https://github.com/user/repo\"}")));
-
+            .willReturn(
+                okJson("{\"id\": 1, \"url\": \"https://github.com/user/repo\", \"tags\": []}")));
     stubFor(post(urlMatching("/tg-chat/.*")).willReturn(ok()));
   }
 
