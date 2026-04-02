@@ -28,18 +28,20 @@ public class LinkUpdaterScheduler {
   @Scheduled(fixedDelayString = "${app.scheduler.interval}")
   public void update() {
     log.info("Начало проверки обновлений...");
-
-    int offset = 0;
+    int pageNum = 0;
     boolean hasMore = true;
-
     while (hasMore) {
-      Map<URI, OffsetDateTime> linksBatch = repository.getAllLinksWithLastUpdate(PAGE_SIZE, offset);
-
-      if (linksBatch.isEmpty()) {
+      var pageable = org.springframework.data.domain.PageRequest.of(pageNum, PAGE_SIZE);
+      var linksPage = repository.getAllLinksWithLastUpdate(pageable);
+      if (linksPage.isEmpty()) {
         hasMore = false;
       } else {
-        processBatch(linksBatch);
-        offset += PAGE_SIZE;
+        Map<URI, OffsetDateTime> batch =
+            linksPage.getContent().stream()
+                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        processBatch(batch);
+        hasMore = linksPage.hasNext();
+        pageNum++;
       }
     }
 

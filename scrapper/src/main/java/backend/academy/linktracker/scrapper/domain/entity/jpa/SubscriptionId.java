@@ -16,9 +16,9 @@ import lombok.Setter;
 @AllArgsConstructor
 @EqualsAndHashCode
 public class SubscriptionId implements Serializable {
-  @Column(name = "chat_id")
+  @Column(name = "chat_id", nullable = false, updatable = false)
   private Long chatId;
 
-  @Column(name = "link_id")
+  @Column(name = "link_id", nullable = false, updatable = false)
   private Long linkId;
 }

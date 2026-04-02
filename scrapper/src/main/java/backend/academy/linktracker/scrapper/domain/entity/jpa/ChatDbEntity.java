@@ -15,10 +15,10 @@ import lombok.*;
 @EqualsAndHashCode(of = "id")
 public class ChatDbEntity {
   @Id
-  @Column(name = "chat_id")
+  @Column(name = "chat_id", nullable = false, updatable = false)
   private Long id;
 
-  @Column(name = "registered_at")
+  @Column(name = "registered_at", nullable = false, updatable = false)
   private OffsetDateTime registeredAt;
 
   @OneToMany(mappedBy = "chat", cascade = CascadeType.ALL, orphanRemoval = true)

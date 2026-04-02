@@ -1,14 +1,18 @@
 package backend.academy.linktracker.scrapper.controller;
 
 import backend.academy.linktracker.scrapper.api.DefaultApi;
+import backend.academy.linktracker.scrapper.domain.entity.LinkEntity;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.repository.LinkRepository; // Интерфейс!
 import backend.academy.linktracker.scrapper.service.LinkService;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,17 +32,23 @@ public class ScrapperController implements DefaultApi {
 
   @Override
   public ResponseEntity<ListLinksResponse> linksGet(Long tgChatId) {
+    List<LinkResponse> allLinks = new ArrayList<>();
+    int pageNum = 0;
+    int pageSize = 100;
+    boolean hasMore = true;
 
-    int limit = 100;
-    int offset = 0;
+    while (hasMore) {
+      Page<LinkEntity> page =
+          chatRepository.getLinksEntities(tgChatId, PageRequest.of(pageNum, pageSize));
 
-    var links = chatRepository.getLinksEntities(tgChatId, limit, offset);
+      allLinks.addAll(
+          page.getContent().stream().map(l -> new LinkResponse().id(l.id()).url(l.url())).toList());
 
-    List<LinkResponse> linkResponses =
-        links.stream().map(l -> new LinkResponse().id(l.id()).url(l.url())).toList();
+      hasMore = page.hasNext();
+      pageNum++;
+    }
 
-    return ResponseEntity.ok(
-        new ListLinksResponse().links(linkResponses).size(linkResponses.size()));
+    return ResponseEntity.ok(new ListLinksResponse().links(allLinks).size(allLinks.size()));
   }
 
   @Override

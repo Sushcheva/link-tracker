@@ -12,9 +12,10 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -51,7 +52,6 @@ public class JpaLinkServiceRepository implements LinkRepository {
         chatRepository
             .findById(chatId)
             .orElseThrow(() -> new BadRequestException("Чат не зарегистрирован"));
-
     LinkDbEntity linkEntity =
         linkRepository
             .findByUrl(link.toString())
@@ -67,7 +67,6 @@ public class JpaLinkServiceRepository implements LinkRepository {
     if (subscriptionRepository.existsById(subId)) {
       throw new AlreadyTrackingException("Ссылка уже отслеживается");
     }
-
     SubscriptionDbEntity subscription = new SubscriptionDbEntity(chat, linkEntity);
     if (tags != null) {
       subscription.getTags().addAll(tags);
@@ -82,41 +81,49 @@ public class JpaLinkServiceRepository implements LinkRepository {
         .ifPresent(
             linkEntity -> {
               SubscriptionId subId = new SubscriptionId(chatId, linkEntity.getId());
-              subscriptionRepository.findById(subId).ifPresent(subscriptionRepository::delete);
+              if (subscriptionRepository.existsById(subId)) {
+                subscriptionRepository.deleteById(subId);
+              }
             });
   }
 
   @Override
-  public List<LinkEntity> getLinksEntities(long chatId, int limit, int offset) {
-    int pageNumber = offset / limit;
-    return subscriptionRepository.findByChatId(chatId, PageRequest.of(pageNumber, limit)).stream()
+  public Page<LinkEntity> getLinksEntities(long chatId, Pageable pageable) {
+    return subscriptionRepository
+        .findByChatId(chatId, pageable)
         .map(
             sub ->
                 new LinkEntity(
                     sub.getLink().getId(),
                     URI.create(sub.getLink().getUrl()),
-                    List.copyOf(sub.getTags())))
-        .toList();
+                    List.copyOf(sub.getTags())));
   }
 
   @Override
-  public List<LinkEntity> getLinksEntities(long chatId) {
-    return getLinksEntities(chatId, 100, 0);
+  public Page<Map.Entry<URI, OffsetDateTime>> getAllLinksWithLastUpdate(Pageable pageable) {
+    return linkRepository
+        .findAll(pageable)
+        .map(
+            l ->
+                Map.entry(
+                    URI.create(l.getUrl()),
+                    l.getLastCheckTime() != null ? l.getLastCheckTime() : OffsetDateTime.now()));
+  }
+
+  @Override
+  public Page<LinkEntity> getLinksEntities(long chatId) {
+    return getLinksEntities(chatId, PageRequest.of(0, 100));
   }
 
   @Override
   public void addTag(long chatId, URI link, String tag) {
     linkRepository
         .findByUrl(link.toString())
+        .flatMap(l -> subscriptionRepository.findByChatIdAndLinkId(chatId, l.getId()))
         .ifPresent(
-            l -> {
-              subscriptionRepository
-                  .findByChatIdAndLinkId(chatId, l.getId())
-                  .ifPresent(
-                      sub -> {
-                        sub.getTags().add(tag);
-                        subscriptionRepository.save(sub);
-                      });
+            sub -> {
+              sub.getTags().add(tag);
+              subscriptionRepository.save(sub);
             });
   }
 
@@ -124,15 +131,11 @@ public class JpaLinkServiceRepository implements LinkRepository {
   public void removeTag(long chatId, URI link, String tag) {
     linkRepository
         .findByUrl(link.toString())
+        .flatMap(l -> subscriptionRepository.findByChatIdAndLinkId(chatId, l.getId()))
         .ifPresent(
-            l -> {
-              subscriptionRepository
-                  .findByChatIdAndLinkId(chatId, l.getId())
-                  .ifPresent(
-                      sub -> {
-                        sub.getTags().remove(tag);
-                        subscriptionRepository.save(sub);
-                      });
+            sub -> {
+              sub.getTags().remove(tag);
+              subscriptionRepository.save(sub);
             });
   }
 
@@ -171,18 +174,5 @@ public class JpaLinkServiceRepository implements LinkRepository {
               l.setLastCheckTime(newTime);
               linkRepository.save(l);
             });
-  }
-
-  @Override
-  public Map<URI, OffsetDateTime> getAllLinksWithLastUpdate(int limit, int offset) {
-
-    int pageNumber = offset / limit;
-
-    return linkRepository.findAll(PageRequest.of(pageNumber, limit)).getContent().stream()
-        .collect(
-            Collectors.toMap(
-                l -> URI.create(l.getUrl()),
-                l -> l.getLastCheckTime() != null ? l.getLastCheckTime() : OffsetDateTime.now(),
-                (existing, replacement) -> existing));
   }
 }

@@ -12,16 +12,16 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(of = "url")
+@EqualsAndHashCode(of = "id")
 public class LinkDbEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "url", nullable = false, unique = true)
+  @Column(name = "url", nullable = false, unique = true, updatable = false)
   private String url;
 
-  @Column(name = "last_check_time")
+  @Column(name = "last_check_time", nullable = false)
   private OffsetDateTime lastCheckTime;
 
   @OneToMany(mappedBy = "link", cascade = CascadeType.ALL, orphanRemoval = true)

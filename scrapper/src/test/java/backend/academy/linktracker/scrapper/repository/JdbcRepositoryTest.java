@@ -28,10 +28,15 @@ class JdbcRepositoryTest extends IntegrationTest {
     linkRepository.registerChat(chatId);
     linkRepository.addLink(chatId, url, tags);
 
-    var links = linkRepository.getLinksEntities(chatId);
-    assertThat(links).hasSize(1);
-    assertThat(links.get(0).url()).isEqualTo(url);
-    assertThat(links.get(0).tags()).containsAll(tags);
+    var linksPage =
+        linkRepository.getLinksEntities(
+            chatId, org.springframework.data.domain.PageRequest.of(0, 10));
+
+    var linksList = linksPage.getContent();
+
+    assertThat(linksList).hasSize(1);
+    assertThat(linksList.get(0).url()).isEqualTo(url);
+    assertThat(linksList.get(0).tags()).containsAll(tags);
   }
 
   @Test
@@ -55,10 +60,16 @@ class JdbcRepositoryTest extends IntegrationTest {
     linkRepository.addLink(chatId, URI.create("https://link2.com"), null);
     linkRepository.addLink(chatId, URI.create("https://link3.com"), null);
 
-    var page1 = linkRepository.getAllLinksWithLastUpdate(2, 0);
-    assertThat(page1).hasSize(2);
+    // Вместо (2, 0) передаем PageRequest.of(номер_страницы, размер)
+    var page1 =
+        linkRepository.getAllLinksWithLastUpdate(
+            org.springframework.data.domain.PageRequest.of(0, 2));
+    assertThat(page1.getContent()).hasSize(2);
+    assertThat(page1.getTotalElements()).isEqualTo(3); // Проверяем, что Page знает об общем кол-ве
 
-    var page2 = linkRepository.getAllLinksWithLastUpdate(2, 2);
-    assertThat(page2).hasSize(1);
+    var page2 =
+        linkRepository.getAllLinksWithLastUpdate(
+            org.springframework.data.domain.PageRequest.of(1, 2));
+    assertThat(page2.getContent()).hasSize(1);
   }
 }

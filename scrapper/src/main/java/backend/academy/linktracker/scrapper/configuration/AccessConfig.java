@@ -10,14 +10,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @Configuration
 public class AccessConfig {
 
   @Bean
   @ConditionalOnProperty(prefix = "app", name = "access-type", havingValue = "jdbc")
-  public LinkRepository jdbcLinkService(JdbcTemplate jdbcTemplate) {
-    return new JdbcLinkRepository(jdbcTemplate);
+  public LinkRepository jdbcLinkRepository(JdbcTemplate jdbcTemplate) {
+    JdbcClient jdbcClient = JdbcClient.create(jdbcTemplate);
+    return new JdbcLinkRepository(jdbcClient);
   }
 
   @Bean

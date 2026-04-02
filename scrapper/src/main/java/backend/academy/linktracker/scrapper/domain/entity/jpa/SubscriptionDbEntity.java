@@ -13,26 +13,32 @@ import lombok.*;
 @EqualsAndHashCode(of = "id")
 public class SubscriptionDbEntity {
 
-  @EmbeddedId private SubscriptionId id = new SubscriptionId();
+  @EmbeddedId private SubscriptionId id;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @MapsId("chatId")
-  @JoinColumn(name = "chat_id")
+  @JoinColumn(name = "chat_id", nullable = false, insertable = false, updatable = false)
   private ChatDbEntity chat;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @MapsId("linkId")
-  @JoinColumn(name = "link_id")
+  @JoinColumn(name = "link_id", nullable = false, insertable = false, updatable = false)
   private LinkDbEntity link;
 
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(
       name = "link_tags",
       joinColumns = {
-        @JoinColumn(name = "subscription_chat_id", referencedColumnName = "chat_id"),
-        @JoinColumn(name = "subscription_link_id", referencedColumnName = "link_id")
+        @JoinColumn(
+            name = "subscription_chat_id",
+            referencedColumnName = "chat_id",
+            nullable = false),
+        @JoinColumn(
+            name = "subscription_link_id",
+            referencedColumnName = "link_id",
+            nullable = false)
       })
-  @Column(name = "tag_name")
+  @Column(name = "tag_name", nullable = false)
   private Set<String> tags = new HashSet<>();
 
   public SubscriptionDbEntity(ChatDbEntity chat, LinkDbEntity link) {

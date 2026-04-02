@@ -5,11 +5,11 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface LinkRepository {
   void registerChat(long chatId);
-
-  List<LinkEntity> getLinksEntities(long chatId, int limit, int offset);
 
   void addTag(long chatId, URI link, String tag);
 
@@ -25,13 +25,15 @@ public interface LinkRepository {
 
   void removeLink(long chatId, URI link);
 
-  List<LinkEntity> getLinksEntities(long chatId);
+  Page<LinkEntity> getLinksEntities(long chatId);
 
   List<URI> getLinks(long chatId);
 
   List<Long> getChatsByLink(URI uri);
 
-  Map<URI, OffsetDateTime> getAllLinksWithLastUpdate(int limit, int offset);
+  Page<LinkEntity> getLinksEntities(long chatId, Pageable pageable);
+
+  Page<Map.Entry<URI, OffsetDateTime>> getAllLinksWithLastUpdate(Pageable pageable);
 
   void updateLastCheckTime(URI uri, OffsetDateTime newTime);
 }

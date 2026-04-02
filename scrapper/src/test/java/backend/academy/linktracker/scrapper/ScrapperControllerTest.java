@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,11 +41,17 @@ class ScrapperControllerTest {
     URI url = URI.create(urlString);
 
     LinkResponse mockResponse = new LinkResponse().id(123L).url(url).tags(List.of("java"));
-
     when(linkService.addLink(eq(chatId), any(URI.class), any())).thenReturn(mockResponse);
 
-    when(chatRepository.getLinksEntities(eq(chatId), anyInt(), anyInt()))
-        .thenReturn(List.of(new LinkEntity(123L, url, List.of("java"))));
+    // СОЗДАЕМ PAGE ДЛЯ MOCK
+    LinkEntity entity = new LinkEntity(123L, url, List.of("java"));
+    // Оборачиваем наш список в PageImpl
+    var mockPage = new PageImpl<>(List.of(entity));
+
+    // Настраиваем mock: теперь он принимает Pageable и возвращает Page
+    when(chatRepository.getLinksEntities(
+            eq(chatId), any(org.springframework.data.domain.Pageable.class)))
+        .thenReturn(mockPage);
 
     mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
 
