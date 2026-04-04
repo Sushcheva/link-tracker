@@ -11,15 +11,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 public class AccessConfig {
 
   @Bean
   @ConditionalOnProperty(prefix = "app", name = "access-type", havingValue = "jdbc")
-  public LinkRepository jdbcLinkRepository(JdbcTemplate jdbcTemplate) {
+  public LinkRepository jdbcLinkRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
     JdbcClient jdbcClient = JdbcClient.create(jdbcTemplate);
-    return new JdbcLinkRepository(jdbcClient);
+    return new JdbcLinkRepository(jdbcClient, objectMapper);
   }
 
   @Bean

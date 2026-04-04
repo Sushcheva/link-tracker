@@ -26,6 +26,8 @@ app:
   scheduler:
     enable: true
     interval: 60s
+    batch-size: 500
+    threads: 4
 
   external-api:
     github-url: "https://api.github.com"

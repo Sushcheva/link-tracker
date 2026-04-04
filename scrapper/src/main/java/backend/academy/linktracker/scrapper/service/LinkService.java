@@ -7,12 +7,15 @@ import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class LinkService {
   private final LinkRepository repository;
 
+  @Transactional
   public LinkResponse addLink(Long chatId, URI url, List<String> tags) {
     if (!repository.isChatRegistered(chatId)) {
       throw new BadRequestException("Chat with ID " + chatId + " is not registered");
@@ -36,6 +39,7 @@ public class LinkService {
         .toList();
   }
 
+  @Transactional
   public void removeLink(Long chatId, URI url) {
     if (!repository.isChatRegistered(chatId)) {
       throw new BadRequestException("Chat not found");

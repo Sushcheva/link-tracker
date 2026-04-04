@@ -6,5 +6,5 @@ import java.time.OffsetDateTime;
 public interface LinkUpdateChecker {
   boolean supports(URI uri);
 
-  OffsetDateTime check(URI uri, OffsetDateTime lastCheck);
+  java.util.Optional<CheckResult> check(URI uri, OffsetDateTime lastCheck);
 }

@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.scheduler.checker;
 import backend.academy.linktracker.scrapper.client.GitHubClient;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -21,20 +22,40 @@ public class GitHubUpdateChecker implements LinkUpdateChecker {
   }
 
   @Override
-  public OffsetDateTime check(URI uri, OffsetDateTime lastCheck) {
+  public java.util.Optional<CheckResult> check(URI uri, OffsetDateTime lastCheck) {
     Matcher matcher = GITHUB_PATTERN.matcher(uri.toString());
     if (matcher.find()) {
       String owner = matcher.group(1);
       String repo = matcher.group(2);
       try {
         var response = gitHubClient.fetchRepository(owner, repo);
+
         if (response.updatedAt() != null && response.updatedAt().isAfter(lastCheck)) {
-          return response.updatedAt();
+          String desc =
+              (response.description() != null) ? response.description() : "No description provided";
+
+          String preview = desc.length() > 200 ? desc.substring(0, 200) + "..." : desc;
+
+          String message =
+              String.format(
+                  """
+                            🚀 **GitHub Update**
+                            📁 Репозиторий: %s
+                            👤 Автор изменений: %s
+                            📝 Описание/Issue: %s
+                            ⏰ Время: %s""",
+                  response.name(),
+                  response.owner().login(),
+                  preview,
+                  response.updatedAt().format(DateTimeFormatter.RFC_1123_DATE_TIME));
+
+          return java.util.Optional.of(new CheckResult(message, response.updatedAt()));
         }
       } catch (Exception e) {
-        return null;
+        System.err.println("GitHub error: {}" + e.getMessage());
+        throw e;
       }
     }
-    return null;
+    return java.util.Optional.empty();
   }
 }

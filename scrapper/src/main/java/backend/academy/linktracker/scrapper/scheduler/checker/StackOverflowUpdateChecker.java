@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.scheduler.checker;
 import backend.academy.linktracker.scrapper.client.StackOverflowClient;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -20,20 +21,44 @@ public class StackOverflowUpdateChecker implements LinkUpdateChecker {
   }
 
   @Override
-  public OffsetDateTime check(URI uri, OffsetDateTime lastCheck) {
+  public java.util.Optional<CheckResult> check(URI uri, OffsetDateTime lastCheck) {
     Matcher matcher = SO_PATTERN.matcher(uri.toString());
     if (matcher.find()) {
       long questionId = Long.parseLong(matcher.group(1));
-      try {
-        var response = client.fetchQuestion(questionId);
-        if (response.items() != null && !response.items().isEmpty()) {
-          OffsetDateTime lastActivity = response.items().get(0).lastActivityDate();
-          return lastActivity.isAfter(lastCheck) ? lastActivity : null;
+      var qResp = client.fetchQuestion(questionId);
+      if (qResp.items() == null || qResp.items().isEmpty()) return java.util.Optional.empty();
+
+      var question = qResp.items().getFirst();
+      if (question.lastActivityDate().isAfter(lastCheck)) {
+
+        var aResp = client.fetchAnswers(questionId);
+        String activityDetail = "Зафиксирована новая активность";
+
+        if (aResp.items() != null && !aResp.items().isEmpty()) {
+          var lastAnswer = aResp.items().getFirst();
+          String plainText = lastAnswer.body().replaceAll("<[^>]*>", "").strip();
+          String preview =
+              plainText.length() > 200 ? plainText.substring(0, 200) + "..." : plainText;
+
+          activityDetail =
+              String.format(
+                  "💬 Новый ответ от %s:\n\"%s\"", lastAnswer.owner().displayName(), preview);
         }
-      } catch (Exception e) {
-        return null;
+
+        String message =
+            String.format(
+                """
+                        💡 **StackOverflow Update**
+                        ❓ Вопрос: %s
+                        %s
+                        📅 Дата: %s""",
+                question.title(),
+                activityDetail,
+                question.lastActivityDate().format(DateTimeFormatter.ISO_LOCAL_DATE));
+
+        return java.util.Optional.of(new CheckResult(message, question.lastActivityDate()));
       }
     }
-    return null;
+    return java.util.Optional.empty();
   }
 }

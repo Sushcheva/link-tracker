@@ -4,17 +4,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-@Transactional
+@TestPropertySource(properties = "app.scheduler.enable=false")
 public abstract class IntegrationTest {
 
   @DynamicPropertySource
   static void overrideProperties(DynamicPropertyRegistry registry) {
-
-    registry.add("app.scheduler.enable", () -> "false");
 
     registry.add("app.external-api.github-url", () -> "http://localhost:8089");
     registry.add("app.external-api.stackoverflow-url", () -> "http://localhost:8089");

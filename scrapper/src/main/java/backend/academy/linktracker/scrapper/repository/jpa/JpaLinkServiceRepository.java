@@ -19,13 +19,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
-@Transactional
 public class JpaLinkServiceRepository implements LinkRepository {
 
   private final JpaChatRepository chatRepository;
   private final JpaLinkRepository linkRepository;
   private final JpaSubscriptionRepository subscriptionRepository;
 
+  @Transactional
   @Override
   public void registerChat(long chatId) {
     if (!chatRepository.existsById(chatId)) {
@@ -46,12 +46,14 @@ public class JpaLinkServiceRepository implements LinkRepository {
     return chatRepository.existsById(chatId);
   }
 
+  @Transactional
   @Override
   public void addLink(long chatId, URI link, List<String> tags) {
     ChatDbEntity chat =
         chatRepository
             .findById(chatId)
             .orElseThrow(() -> new BadRequestException("Чат не зарегистрирован"));
+
     LinkDbEntity linkEntity =
         linkRepository
             .findByUrl(link.toString())
@@ -67,24 +69,28 @@ public class JpaLinkServiceRepository implements LinkRepository {
     if (subscriptionRepository.existsById(subId)) {
       throw new AlreadyTrackingException("Ссылка уже отслеживается");
     }
+
     SubscriptionDbEntity subscription = new SubscriptionDbEntity(chat, linkEntity);
     if (tags != null) {
-      subscription.getTags().addAll(tags);
+      subscription.setTags(tags);
     }
     subscriptionRepository.save(subscription);
   }
 
   @Override
+  @Transactional
   public void removeLink(long chatId, URI link) {
     linkRepository
         .findByUrl(link.toString())
         .ifPresent(
-            linkEntity -> {
-              SubscriptionId subId = new SubscriptionId(chatId, linkEntity.getId());
-              if (subscriptionRepository.existsById(subId)) {
-                subscriptionRepository.deleteById(subId);
-              }
-            });
+            linkEntity ->
+                subscriptionRepository.deleteById(new SubscriptionId(chatId, linkEntity.getId())));
+  }
+
+  @Override
+  @Transactional
+  public void updateLastCheckTime(URI uri, OffsetDateTime newTime) {
+    linkRepository.findByUrl(uri.toString()).ifPresent(l -> l.setLastCheckTime(newTime));
   }
 
   @Override
@@ -163,16 +169,5 @@ public class JpaLinkServiceRepository implements LinkRepository {
   @Override
   public List<URI> getLinks(long chatId) {
     return getLinksEntities(chatId).stream().map(LinkEntity::url).toList();
-  }
-
-  @Override
-  public void updateLastCheckTime(URI uri, OffsetDateTime newTime) {
-    linkRepository
-        .findByUrl(uri.toString())
-        .ifPresent(
-            l -> {
-              l.setLastCheckTime(newTime);
-              linkRepository.save(l);
-            });
   }
 }

@@ -1,9 +1,11 @@
 package backend.academy.linktracker.scrapper.domain.entity.jpa;
 
 import jakarta.persistence.*;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "subscriptions")
@@ -17,29 +19,17 @@ public class SubscriptionDbEntity {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @MapsId("chatId")
-  @JoinColumn(name = "chat_id", nullable = false, insertable = false, updatable = false)
+  @JoinColumn(name = "chat_id")
   private ChatDbEntity chat;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @MapsId("linkId")
-  @JoinColumn(name = "link_id", nullable = false, insertable = false, updatable = false)
+  @JoinColumn(name = "link_id")
   private LinkDbEntity link;
 
-  @ElementCollection(fetch = FetchType.EAGER)
-  @CollectionTable(
-      name = "link_tags",
-      joinColumns = {
-        @JoinColumn(
-            name = "subscription_chat_id",
-            referencedColumnName = "chat_id",
-            nullable = false),
-        @JoinColumn(
-            name = "subscription_link_id",
-            referencedColumnName = "link_id",
-            nullable = false)
-      })
-  @Column(name = "tag_name", nullable = false)
-  private Set<String> tags = new HashSet<>();
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "tags", columnDefinition = "jsonb")
+  private List<String> tags = new ArrayList<>();
 
   public SubscriptionDbEntity(ChatDbEntity chat, LinkDbEntity link) {
     this.chat = chat;

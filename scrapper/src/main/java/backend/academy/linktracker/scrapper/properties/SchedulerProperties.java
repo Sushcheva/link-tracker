@@ -13,4 +13,6 @@ import org.springframework.validation.annotation.Validated;
 public class SchedulerProperties {
   private boolean enable;
   private Duration interval;
+  private int batchSize = 50;
+  private int threads = 4;
 }

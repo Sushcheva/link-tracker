@@ -15,10 +15,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @RequiredArgsConstructor
 public class JdbcLinkRepository implements LinkRepository {
   private final JdbcClient jdbcClient;
+  private final ObjectMapper objectMapper;
 
   @Override
   public Page<LinkEntity> getLinksEntities(long chatId) {
@@ -31,7 +34,6 @@ public class JdbcLinkRepository implements LinkRepository {
   }
 
   @Override
-  @Transactional
   public void registerChat(long chatId) {
     jdbcClient
         .sql(
@@ -46,13 +48,146 @@ public class JdbcLinkRepository implements LinkRepository {
   }
 
   @Override
+  public Page<LinkEntity> getLinksEntities(long chatId, Pageable pageable) {
+    Long total =
+        jdbcClient
+            .sql("SELECT count(*) FROM subscriptions WHERE chat_id = :id")
+            .param("id", chatId)
+            .query(Long.class)
+            .single();
+
+    List<LinkEntity> content =
+        jdbcClient
+            .sql(
+                """
+                SELECT l.id, l.url, s.tags
+                FROM links l
+                JOIN subscriptions s ON l.id = s.link_id
+                WHERE s.chat_id = :id
+                ORDER BY l.id
+                LIMIT :limit OFFSET :offset
+                """)
+            .param("id", chatId)
+            .param("limit", pageable.getPageSize())
+            .param("offset", pageable.getOffset())
+            .query(
+                (rs, _) -> {
+                  URI uri = URI.create(rs.getString("url"));
+                  String tagsJson = rs.getString("tags");
+                  List<String> tags = deserializeTags(tagsJson);
+
+                  return new LinkEntity(rs.getLong("id"), uri, tags);
+                })
+            .list();
+
+    return new PageImpl<>(content, pageable, total);
+  }
+
+  @Override
+  public Page<Map.Entry<URI, OffsetDateTime>> getAllLinksWithLastUpdate(Pageable pageable) {
+    Long total = jdbcClient.sql("SELECT count(*) FROM links").query(Long.class).single();
+
+    List<Map.Entry<URI, OffsetDateTime>> content =
+        jdbcClient
+            .sql(
+                """
+                        SELECT url, last_check_time FROM links
+                        ORDER BY id
+                        LIMIT :limit OFFSET :offset
+                        """)
+            .param("limit", pageable.getPageSize())
+            .param("offset", pageable.getOffset())
+            .query(
+                (rs, _) -> {
+                  URI url = URI.create(rs.getString("url"));
+                  java.sql.Timestamp ts = rs.getTimestamp("last_check_time");
+                  OffsetDateTime time =
+                      (ts != null) ? ts.toInstant().atOffset(ZoneOffset.UTC) : OffsetDateTime.now();
+                  return Map.entry(url, time);
+                })
+            .list();
+
+    return new PageImpl<>(content, pageable, total);
+  }
+
+  @Override
+  public void addTag(long chatId, URI link, String tag) {
+    jdbcClient
+        .sql(
+            """
+                UPDATE subscriptions s
+                SET tags = CASE
+                    WHEN tags IS NULL THEN jsonb_build_array(:tag)
+                    WHEN NOT (tags @> jsonb_build_array(:tag)) THEN tags || jsonb_build_array(:tag)
+                    ELSE tags
+                END
+                FROM links l
+                WHERE s.link_id = l.id AND s.chat_id = :chatId AND l.url = :url
+                """)
+        .param("chatId", chatId)
+        .param("url", link.toString())
+        .param("tag", tag)
+        .update();
+  }
+
+  @Override
+  public void removeTag(long chatId, URI link, String tag) {
+    jdbcClient
+        .sql(
+            """
+                UPDATE subscriptions s
+                SET tags = tags - :tag
+                FROM links l
+                WHERE s.link_id = l.id AND s.chat_id = :chatId AND l.url = :url
+                """)
+        .param("chatId", chatId)
+        .param("url", link.toString())
+        .param("tag", tag)
+        .update();
+  }
+
+  @Override
   public boolean isChatRegistered(long chatId) {
     return jdbcClient
-            .sql("SELECT count(*) FROM chats WHERE chat_id = :id")
-            .param("id", chatId)
-            .query(Integer.class)
-            .single()
-        > 0;
+        .sql("SELECT EXISTS(SELECT 1 FROM chats WHERE chat_id = :id)")
+        .param("id", chatId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  @Override
+  public void removeLink(long chatId, URI link) {
+    jdbcClient
+        .sql(
+            """
+                DELETE FROM subscriptions s
+                USING links l
+                WHERE s.link_id = l.id
+                AND s.chat_id = :chatId
+                AND l.url = :url
+                """)
+        .param("chatId", chatId)
+        .param("url", link.toString())
+        .update();
+  }
+
+  @Override
+  public List<String> getTags(long chatId, URI link) {
+    String tagsJson =
+        jdbcClient
+            .sql(
+                """
+                SELECT s.tags FROM subscriptions s
+                JOIN links l ON s.link_id = l.id
+                WHERE s.chat_id = :chatId AND l.url = :url
+                """)
+            .param("chatId", chatId)
+            .param("url", link.toString())
+            .query(String.class)
+            .optional()
+            .orElse("[]");
+
+    return deserializeTags(tagsJson);
   }
 
   @Override
@@ -70,146 +205,28 @@ public class JdbcLinkRepository implements LinkRepository {
             .query(Long.class)
             .single();
 
-    boolean exists =
+    boolean alreadySubscribed =
         jdbcClient
-                .sql(
-                    "SELECT count(*) FROM subscriptions WHERE chat_id = :chatId AND link_id = :linkId")
-                .param("chatId", chatId)
-                .param("linkId", linkId)
-                .query(Integer.class)
-                .single()
-            > 0;
-
-    if (exists) {
-      throw new AlreadyTrackingException("Вы уже подписаны на эту ссылку");
-    }
-
-    jdbcClient
-        .sql("INSERT INTO subscriptions (chat_id, link_id) VALUES (:chatId, :linkId)")
-        .param("chatId", chatId)
-        .param("linkId", linkId)
-        .update();
-
-    if (tags != null) {
-      tags.forEach(tag -> addTag(chatId, link, tag));
-    }
-  }
-
-  @Override
-  @Transactional
-  public void removeLink(long chatId, URI link) {
-    jdbcClient
-        .sql(
-            "DELETE FROM subscriptions WHERE chat_id = :chatId AND link_id = (SELECT id FROM links WHERE url = :url)")
-        .param("chatId", chatId)
-        .param("url", link.toString())
-        .update();
-  }
-
-  @Override
-  public Page<LinkEntity> getLinksEntities(long chatId, Pageable pageable) {
-
-    Long total =
-        jdbcClient
-            .sql("SELECT count(*) FROM subscriptions WHERE chat_id = :id")
-            .param("id", chatId)
-            .query(Long.class)
+            .sql(
+                """
+                SELECT EXISTS(SELECT 1 FROM subscriptions WHERE chat_id = :chatId AND link_id = :linkId)
+                """)
+            .param("chatId", chatId)
+            .param("linkId", linkId)
+            .query(Boolean.class)
             .single();
 
-    List<LinkEntity> content =
-        jdbcClient
-            .sql(
-                """
-                SELECT l.id, l.url FROM links l
-                JOIN subscriptions s ON l.id = s.link_id
-                WHERE s.chat_id = :id
-                ORDER BY l.id
-                LIMIT :limit OFFSET :offset
-                """)
-            .param("id", chatId)
-            .param("limit", pageable.getPageSize())
-            .param("offset", pageable.getOffset())
-            .query(
-                (rs, rowNum) -> {
-                  URI uri = URI.create(rs.getString("url"));
-                  return new LinkEntity(rs.getLong("id"), uri, getTags(chatId, uri));
-                })
-            .list();
+    if (alreadySubscribed) {
+      throw new AlreadyTrackingException("Вы уже подписаны");
+    }
 
-    return new PageImpl<>(content, pageable, total);
-  }
-
-  @Override
-  public Page<Map.Entry<URI, OffsetDateTime>> getAllLinksWithLastUpdate(Pageable pageable) {
-    Long total = jdbcClient.sql("SELECT count(*) FROM links").query(Long.class).single();
-
-    List<Map.Entry<URI, OffsetDateTime>> content =
-        jdbcClient
-            .sql(
-                """
-                SELECT url, last_check_time FROM links
-                ORDER BY id
-                LIMIT :limit OFFSET :offset
-                """)
-            .param("limit", pageable.getPageSize())
-            .param("offset", pageable.getOffset())
-            .query(
-                (rs, rowNum) -> {
-                  URI url = URI.create(rs.getString("url"));
-                  java.sql.Timestamp ts = rs.getTimestamp("last_check_time");
-                  OffsetDateTime time =
-                      (ts != null) ? ts.toInstant().atOffset(ZoneOffset.UTC) : OffsetDateTime.now();
-                  return Map.entry(url, time);
-                })
-            .list();
-
-    return new PageImpl<>(content, pageable, total);
-  }
-
-  @Override
-  public void addTag(long chatId, URI link, String tag) {
     jdbcClient
         .sql(
-            """
-                INSERT INTO link_tags (subscription_chat_id, subscription_link_id, tag_name)
-                VALUES (:chatId, (SELECT id FROM links WHERE url = :url), :tag)
-                ON CONFLICT DO NOTHING
-                """)
+            "INSERT INTO subscriptions (chat_id, link_id, tags) VALUES (:chatId, :linkId, :tags::jsonb)")
         .param("chatId", chatId)
-        .param("url", link.toString())
-        .param("tag", tag)
+        .param("linkId", linkId)
+        .param("tags", serializeTags(tags))
         .update();
-  }
-
-  @Override
-  public void removeTag(long chatId, URI link, String tag) {
-    jdbcClient
-        .sql(
-            """
-                DELETE FROM link_tags
-                WHERE subscription_chat_id = :chatId
-                AND subscription_link_id = (SELECT id FROM links WHERE url = :url)
-                AND tag_name = :tag
-                """)
-        .param("chatId", chatId)
-        .param("url", link.toString())
-        .param("tag", tag)
-        .update();
-  }
-
-  @Override
-  public List<String> getTags(long chatId, URI link) {
-    return jdbcClient
-        .sql(
-            """
-                SELECT tag_name FROM link_tags
-                WHERE subscription_chat_id = :chatId
-                AND subscription_link_id = (SELECT id FROM links WHERE url = :url)
-                """)
-        .param("chatId", chatId)
-        .param("url", link.toString())
-        .query(String.class)
-        .list();
   }
 
   @Override
@@ -217,10 +234,10 @@ public class JdbcLinkRepository implements LinkRepository {
     return jdbcClient
         .sql(
             """
-                SELECT chat_id FROM subscriptions s
-                JOIN links l ON s.link_id = l.id
-                WHERE l.url = :url
-                """)
+                    SELECT chat_id FROM subscriptions s
+                    JOIN links l ON s.link_id = l.id
+                    WHERE l.url = :url
+                    """)
         .param("url", uri.toString())
         .query(Long.class)
         .list();
@@ -233,5 +250,21 @@ public class JdbcLinkRepository implements LinkRepository {
         .param("time", newTime)
         .param("url", uri.toString())
         .update();
+  }
+
+  private String serializeTags(List<String> tags) {
+    try {
+      return objectMapper.writeValueAsString(tags != null ? tags : List.of());
+    } catch (Exception e) {
+      return "[]";
+    }
+  }
+
+  private List<String> deserializeTags(String json) {
+    try {
+      return objectMapper.readValue(json, new TypeReference<>() {});
+    } catch (Exception e) {
+      return List.of();
+    }
   }
 }
