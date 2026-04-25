@@ -44,7 +44,6 @@ public class LinkUpdaterScheduler {
     log.info("🚀 Начало пакетной параллельной проверки...");
 
     List<URI> failedLinks = new java.util.concurrent.CopyOnWriteArrayList<>();
-    // Начинаем с 0 страницы и добавляем сортировку по ID (критично для Postgres!)
     Pageable pageable = PageRequest.of(0, props.getBatchSize(), Sort.by("id"));
     boolean hasMore = true;
 
