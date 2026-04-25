@@ -71,11 +71,9 @@ public class LinkUpdaterScheduler {
       CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 
       hasMore = linksPage.hasNext();
-      // Используем метод next() для получения параметров следующей страницы
       pageable = pageable.next();
     }
 
-    // Логика отчета об ошибках остается прежней
     if (!failedLinks.isEmpty()) {
       String report =
           "⚠️ Ссылки, которые не удалось обработать:\n"
