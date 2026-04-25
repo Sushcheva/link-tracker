@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.scheduler.checker;
 
 import backend.academy.linktracker.scrapper.client.StackOverflowClient;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class StackOverflowUpdateChecker implements LinkUpdateChecker {
   private final StackOverflowClient client;
+  private final SchedulerProperties schedulerProps;
   private static final Pattern SO_PATTERN = Pattern.compile("stackoverflow\\.com/questions/(\\d+)");
 
   @Override
@@ -37,8 +39,9 @@ public class StackOverflowUpdateChecker implements LinkUpdateChecker {
         if (aResp.items() != null && !aResp.items().isEmpty()) {
           var lastAnswer = aResp.items().getFirst();
           String plainText = lastAnswer.body().replaceAll("<[^>]*>", "").strip();
+          int limit = schedulerProps.getPreviewLimit();
           String preview =
-              plainText.length() > 200 ? plainText.substring(0, 200) + "..." : plainText;
+              plainText.length() > limit ? plainText.substring(0, limit) + "..." : plainText;
 
           activityDetail =
               String.format(
@@ -48,10 +51,10 @@ public class StackOverflowUpdateChecker implements LinkUpdateChecker {
         String message =
             String.format(
                 """
-                        💡 **StackOverflow Update**
-                        ❓ Вопрос: %s
-                        %s
-                        📅 Дата: %s""",
+                            💡 **StackOverflow Update**
+                            ❓ Вопрос: %s
+                            %s
+                            📅 Дата: %s""",
                 question.title(),
                 activityDetail,
                 question.lastActivityDate().format(DateTimeFormatter.ISO_LOCAL_DATE));

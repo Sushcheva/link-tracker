@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.scheduler.checker;
 
 import backend.academy.linktracker.scrapper.client.GitHubClient;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class GitHubUpdateChecker implements LinkUpdateChecker {
+  private final SchedulerProperties schedulerProps;
 
   private final GitHubClient gitHubClient;
   private static final Pattern GITHUB_PATTERN = Pattern.compile("github\\.com/([^/]+)/([^/]+)");
@@ -34,8 +36,8 @@ public class GitHubUpdateChecker implements LinkUpdateChecker {
           String desc =
               (response.description() != null) ? response.description() : "No description provided";
 
-          String preview = desc.length() > 200 ? desc.substring(0, 200) + "..." : desc;
-
+          int limit = schedulerProps.getPreviewLimit();
+          String preview = desc.length() > limit ? desc.substring(0, limit) + "..." : desc;
           String message =
               String.format(
                   """

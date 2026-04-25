@@ -15,4 +15,5 @@ public class SchedulerProperties {
   private Duration interval;
   private int batchSize = 50;
   private int threads = 4;
+  private int previewLimit = 200;
 }

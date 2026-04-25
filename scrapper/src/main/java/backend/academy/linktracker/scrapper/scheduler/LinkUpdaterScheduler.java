@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -42,11 +44,11 @@ public class LinkUpdaterScheduler {
     log.info("🚀 Начало пакетной параллельной проверки...");
 
     List<URI> failedLinks = new java.util.concurrent.CopyOnWriteArrayList<>();
-    int pageNum = 0;
+    // Начинаем с 0 страницы и добавляем сортировку по ID (критично для Postgres!)
+    Pageable pageable = PageRequest.of(0, props.getBatchSize(), Sort.by("id"));
     boolean hasMore = true;
 
     while (hasMore) {
-      var pageable = PageRequest.of(pageNum, props.getBatchSize());
       var linksPage = repository.getAllLinksWithLastUpdate(pageable);
 
       if (linksPage.isEmpty()) break;
@@ -70,9 +72,11 @@ public class LinkUpdaterScheduler {
       CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 
       hasMore = linksPage.hasNext();
-      pageNum++;
+      // Используем метод next() для получения параметров следующей страницы
+      pageable = pageable.next();
     }
 
+    // Логика отчета об ошибках остается прежней
     if (!failedLinks.isEmpty()) {
       String report =
           "⚠️ Ссылки, которые не удалось обработать:\n"

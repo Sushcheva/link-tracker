@@ -28,6 +28,7 @@ app:
     interval: 60s
     batch-size: 500
     threads: 4
+    preview-limit: 200
 
   external-api:
     github-url: "https://api.github.com"
