@@ -13,12 +13,12 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ScrapperQueueConsumer {
 
-    private final NotificationService notificationService;
+  private final NotificationService notificationService;
 
-    @KafkaListener(topics = "updates.topic", groupId = "bot-notification-group")
-    public void listen(@Payload @Valid LinkUpdateEvent event) {
-        log.info("📥 Получено Avro-событие для URL: {}", event.getUrl());
+  @KafkaListener(topics = "updates.topic", groupId = "bot-notification-group")
+  public void listen(@Payload @Valid LinkUpdateEvent event) {
+    log.info("📥 Получено Avro-событие для URL: {}", event.getUrl());
 
-        notificationService.sendNotification(event);
-    }
+    notificationService.sendNotification(event);
+  }
 }

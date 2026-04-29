@@ -13,17 +13,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UpdatesController {
 
-    private final NotificationService notificationService;
+  private final NotificationService notificationService;
 
-    @PostMapping("/updates")
-    public void postUpdate(@Valid @RequestBody LinkUpdate update) {
-        LinkUpdateEvent event = LinkUpdateEvent.newBuilder()
+  @PostMapping("/updates")
+  public void postUpdate(@Valid @RequestBody LinkUpdate update) {
+    LinkUpdateEvent event =
+        LinkUpdateEvent.newBuilder()
             .setId(update.getId())
             .setUrl(update.getUrl().toString())
             .setDescription(update.getDescription())
             .setTgChatIds(update.getTgChatIds())
             .build();
 
-        notificationService.sendNotification(event);
-    }
+    notificationService.sendNotification(event);
+  }
 }

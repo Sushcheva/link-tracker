@@ -10,7 +10,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app", name = "use-queue", havingValue = "false", matchIfMissing = true)
+@ConditionalOnProperty(
+    prefix = "app",
+    name = "use-queue",
+    havingValue = "false",
+    matchIfMissing = true)
 public class HttpMessageSender implements MessageSender {
 
   private final BotClient botClient;
