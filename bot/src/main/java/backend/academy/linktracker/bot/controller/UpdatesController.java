@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.controller;
 
+import backend.academy.linktracker.avro.LinkUpdateEvent;
+import backend.academy.linktracker.bot.service.NotificationService;
 import backend.academy.linktracker.scrapper.dto.bot.LinkUpdate;
-import com.pengrad.telegrambot.TelegramBot;
-import com.pengrad.telegrambot.request.SendMessage;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,21 +13,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UpdatesController {
 
-  private final TelegramBot telegramBot;
+    private final NotificationService notificationService;
 
-  @PostMapping("/updates")
-  public void postUpdate(@Valid @RequestBody LinkUpdate update) {
-    update
-        .getTgChatIds()
-        .forEach(
-            chatId -> {
-              telegramBot.execute(
-                  new SendMessage(
-                      chatId,
-                      "🔔 Обновление по ссылке: "
-                          + update.getUrl()
-                          + "\n"
-                          + update.getDescription()));
-            });
-  }
+    @PostMapping("/updates")
+    public void postUpdate(@Valid @RequestBody LinkUpdate update) {
+        LinkUpdateEvent event = LinkUpdateEvent.newBuilder()
+            .setId(update.getId())
+            .setUrl(update.getUrl().toString())
+            .setDescription(update.getDescription())
+            .setTgChatIds(update.getTgChatIds())
+            .build();
+
+        notificationService.sendNotification(event);
+    }
 }

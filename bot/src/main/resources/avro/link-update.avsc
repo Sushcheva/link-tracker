@@ -1,0 +1,30 @@
+{
+  "type": "record",
+  "name": "LinkUpdateEvent",
+  "namespace": "backend.academy.linktracker.avro",
+  "fields": [
+    {
+      "name": "id",
+      "type": "long",
+      "doc": "Уникальный ID уведомления"
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "doc": "Ссылка, которая обновилась"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "doc": "Описание того, что изменилось"
+    },
+    {
+      "name": "tgChatIds",
+      "type": {
+        "type": "array",
+        "items": "long"
+      },
+      "doc": "Список ID чатов для рассылки"
+    }
+  ]
+}

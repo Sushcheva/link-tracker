@@ -4,6 +4,19 @@ server:
 spring:
   application:
     name: bot
+  kafka:
+    bootstrap-servers: localhost:9092,localhost:9093,localhost:9094
+    consumer:
+      observation-enabled: true
+      group-id: "bot-notification-group"
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        schema.registry.url: http://localhost:8085
+        specific.avro.reader: true
+        spring.deserializer.value.key.default.type: java.lang.String
 
 logging:
   structured:
@@ -11,10 +24,11 @@ logging:
 
 app:
   telegram:
-    supported-hosts:
-      - github.com
-      - stackoverflow.com
+    supported-hosts: [github.com, stackoverflow.com]
     url: https://api.telegram.org/
-    token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${TELEGRAM_TOKEN}
     update-listener-sleep: 1s
     debug: false
+  kafka:
+    retry-attempts: 3
+    retry-interval: 2s

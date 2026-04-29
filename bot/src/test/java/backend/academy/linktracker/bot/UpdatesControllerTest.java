@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import backend.academy.linktracker.bot.controller.UpdatesController;
 import backend.academy.linktracker.bot.service.BotMessageProcessor;
+import backend.academy.linktracker.bot.service.ScrapperQueueConsumer;
+import backend.academy.linktracker.bot.service.NotificationService;
 import backend.academy.linktracker.scrapper.dto.bot.LinkUpdate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pengrad.telegrambot.TelegramBot;
@@ -18,10 +20,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(UpdatesController.class)
+@WebMvcTest(value = UpdatesController.class, properties = {
+    "spring.kafka.listener.auto-startup=false",
+    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration"
+})
 class UpdatesControllerTest {
+    @MockitoBean
+    private ScrapperQueueConsumer myKafkaListenerService;
 
   @Autowired private MockMvc mockMvc;
+  @MockitoBean
+  private NotificationService notificationService;
 
   private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
@@ -64,4 +73,5 @@ class UpdatesControllerTest {
         .perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(invalidJson))
         .andExpect(status().isBadRequest());
   }
+
 }
