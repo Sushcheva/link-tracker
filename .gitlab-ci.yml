@@ -21,11 +21,13 @@ cache:
     - .m2/repository/
 
 build:
+  timeout: 30 minutes 
   stage: build
   script:
     - ./mvnw package -DskipTests=true -Djacoco.skip=true
 
 lint:
+  timeout: 30 minutes 
   stage: lint
   needs:
     - build
@@ -33,6 +35,7 @@ lint:
     - ./mvnw compile -am spotless:check modernizer:modernizer spotbugs:check pmd:check pmd:cpd-check
 
 test:
+  timeout: 60 minutes 
   stage: test
   needs:
     - build
