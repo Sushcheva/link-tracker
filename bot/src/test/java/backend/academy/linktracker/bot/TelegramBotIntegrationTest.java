@@ -4,6 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.instancio.Select.field;
 
 import backend.academy.linktracker.bot.service.BotMessageProcessor;
+import backend.academy.linktracker.bot.service.ScrapperQueueConsumer;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
@@ -16,18 +17,23 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.wiremock.spring.EnableWireMock;
 
 @SpringBootTest(
     properties = {
       "app.external-api.scrapper-url=http://localhost:${wiremock.server.port}",
-      "app.external-api.bot-url=http://localhost:${wiremock.server.port}"
+      "app.external-api.bot-url=http://localhost:${wiremock.server.port}",
+      "spring.kafka.listener.auto-startup=false",
+      "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration"
     })
 @ActiveProfiles("test")
 @EnableWireMock
 class TelegramBotIntegrationTest {
 
   @Autowired private BotMessageProcessor botMessageProcessor;
+
+  @MockitoBean private ScrapperQueueConsumer scrapperQueueConsumer;
 
   @DynamicPropertySource
   static void configureProperties(DynamicPropertyRegistry registry) {
@@ -40,25 +46,20 @@ class TelegramBotIntegrationTest {
     reset();
     stubFor(
         post(urlMatching(".*/sendMessage")).willReturn(okJson("{\"ok\": true, \"result\": {}}")));
-
+    stubFor(get(urlPathEqualTo("/links")).willReturn(okJson("{\"links\": [], \"size\": 0}")));
     stubFor(
-        get(urlPathEqualTo("/links"))
+        post(urlPathEqualTo("/links"))
             .willReturn(
                 okJson(
                     """
             {
-              "links": [
-                {"id": 1, "url": "https://github.com/user/repo", "tags": ["java"]}
-              ],
-              "size": 1
+              "id": 1,
+              "url": "https://github.com/user/repo",
+              "tags": []
             }
             """)));
 
-    stubFor(
-        post(urlPathEqualTo("/links"))
-            .willReturn(
-                okJson("{\"id\": 1, \"url\": \"https://github.com/user/repo\", \"tags\": []}")));
-    stubFor(post(urlMatching("/tg-chat/.*")).willReturn(ok()));
+    stubFor(post(urlPathMatching("/tg-chat/.*")).willReturn(ok()));
   }
 
   @Test
@@ -67,6 +68,7 @@ class TelegramBotIntegrationTest {
     long chatId = 12345L;
     botMessageProcessor.processUpdate(createUpdate("/start", chatId));
 
+    verify(postRequestedFor(urlPathEqualTo("/tg-chat/" + chatId)));
     verify(
         postRequestedFor(urlMatching("/.*/sendMessage"))
             .withRequestBody(containing("chat_id=" + chatId)));

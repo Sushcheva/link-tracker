@@ -6,17 +6,21 @@ import static org.mockito.Mockito.*;
 
 import backend.academy.linktracker.avro.LinkUpdateEvent;
 import backend.academy.linktracker.bot.service.NotificationService;
-import io.confluent.kafka.serializers.KafkaAvroDeserializer;
-import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apache.avro.io.BinaryEncoder;
+import org.apache.avro.io.EncoderFactory;
+import org.apache.avro.specific.SpecificDatumWriter;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.DisplayName;
@@ -46,16 +50,12 @@ class KafkaDlqTest {
     registry.add("spring.kafka.bootstrap-servers", () -> bootstrap);
     registry.add("spring.kafka.consumer.bootstrap-servers", () -> bootstrap);
     registry.add("spring.kafka.producer.bootstrap-servers", () -> bootstrap);
-    registry.add("spring.kafka.consumer.group-id", () -> "bot-test-group-unique");
-    registry.add(
-        "spring.kafka.properties.schema.registry.url", () -> "mock://http://localhost:8085");
   }
 
   @Test
   @DisplayName("1. Ошибка десериализации: битые данные в DLQ")
   void shouldSendToDlqOnDeserializationError() {
-    // Используем строковый темплейт, чтобы отправить "мусор"
-    KafkaTemplate<String, Object> template = createStringTemplate();
+    KafkaTemplate<String, String> template = createStringTemplate();
     template.send("updates.topic", "key", "this is not avro");
     template.flush();
 
@@ -77,10 +77,10 @@ class KafkaDlqTest {
     reset(notificationService);
     doThrow(new RuntimeException("Logic error")).when(notificationService).sendNotification(any());
 
-    KafkaTemplate<String, Object> template = createAvroTemplate();
-    LinkUpdateEvent event = createEvent();
+    KafkaTemplate<String, byte[]> template = createByteTemplate();
+    byte[] eventBytes = serializeToAvro(createEvent());
 
-    template.send("updates.topic", "key", event).get();
+    template.send("updates.topic", "key", eventBytes).get();
     template.flush();
 
     Awaitility.await()
@@ -88,7 +88,6 @@ class KafkaDlqTest {
         .untilAsserted(
             () -> {
               verify(notificationService, atLeastOnce()).sendNotification(any());
-
               try (KafkaConsumer<String, byte[]> consumer = createRawConsumer()) {
                 consumer.subscribe(Collections.singletonList("updates.topic-dlt"));
                 var records = consumer.poll(Duration.ofMillis(1000));
@@ -97,34 +96,32 @@ class KafkaDlqTest {
             });
   }
 
-  private KafkaTemplate<String, Object> createStringTemplate() {
-    Map<String, Object> props = new HashMap<>();
-    props.put(
-        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
-        TestContainersConfiguration.KAFKA.getBootstrapServers());
-
-    return new KafkaTemplate<>(
-        new DefaultKafkaProducerFactory<>(
-            props,
-            new StringSerializer(),
-            (org.apache.kafka.common.serialization.Serializer) new StringSerializer()));
+  private byte[] serializeToAvro(LinkUpdateEvent event) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    BinaryEncoder encoder = EncoderFactory.get().binaryEncoder(out, null);
+    SpecificDatumWriter<LinkUpdateEvent> writer = new SpecificDatumWriter<>(LinkUpdateEvent.class);
+    writer.write(event, encoder);
+    encoder.flush();
+    return out.toByteArray();
   }
 
-  private KafkaTemplate<String, Object> createAvroTemplate() {
+  private KafkaTemplate<String, String> createStringTemplate() {
     Map<String, Object> props = new HashMap<>();
     props.put(
         ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
         TestContainersConfiguration.KAFKA.getBootstrapServers());
-    props.put("schema.registry.url", "mock://http://localhost:8085");
+    return new KafkaTemplate<>(
+        new DefaultKafkaProducerFactory<>(props, new StringSerializer(), new StringSerializer()));
+  }
 
-    KafkaAvroSerializer avroSerializer = new KafkaAvroSerializer();
-    avroSerializer.configure(props, false);
-
+  private KafkaTemplate<String, byte[]> createByteTemplate() {
+    Map<String, Object> props = new HashMap<>();
+    props.put(
+        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
+        TestContainersConfiguration.KAFKA.getBootstrapServers());
     return new KafkaTemplate<>(
         new DefaultKafkaProducerFactory<>(
-            props,
-            new StringSerializer(),
-            (org.apache.kafka.common.serialization.Serializer) avroSerializer));
+            props, new StringSerializer(), new ByteArraySerializer()));
   }
 
   private LinkUpdateEvent createEvent() {
@@ -144,24 +141,5 @@ class KafkaDlqTest {
     props.put(ConsumerConfig.GROUP_ID_CONFIG, "raw-group-" + System.nanoTime());
     props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
     return new KafkaConsumer<>(props, new StringDeserializer(), new ByteArrayDeserializer());
-  }
-
-  private KafkaConsumer<String, Object> createAvroConsumer() {
-    Map<String, Object> props = new HashMap<>();
-    props.put(
-        ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
-        TestContainersConfiguration.KAFKA.getBootstrapServers());
-    props.put(ConsumerConfig.GROUP_ID_CONFIG, "avro-group-" + System.nanoTime());
-    props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-
-    props.put("schema.registry.url", "mock://http://localhost:8085");
-    props.put("specific.avro.reader", "true");
-
-    StringDeserializer keyDeserializer = new StringDeserializer();
-    KafkaAvroDeserializer valueDeserializer = new KafkaAvroDeserializer();
-
-    valueDeserializer.configure(props, false);
-
-    return new KafkaConsumer<>(props, keyDeserializer, valueDeserializer);
   }
 }

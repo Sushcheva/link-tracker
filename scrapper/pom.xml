@@ -137,10 +137,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
-        <dependency>
-            <groupId>io.confluent</groupId>
-            <artifactId>kafka-avro-serializer</artifactId>
-        </dependency>
 
         <dependency>
             <groupId>org.apache.avro</groupId>
@@ -225,11 +221,9 @@
 
     <build>
         <resources>
-            <!-- Оставляем стандартную папку ресурсов -->
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
-            <!-- Добавляем папку migrations из корня проекта -->
             <resource>
                 <targetPath>migrations</targetPath>
                 <directory>${project.basedir}/../migrations</directory>
