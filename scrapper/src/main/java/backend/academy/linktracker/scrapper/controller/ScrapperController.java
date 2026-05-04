@@ -1,18 +1,13 @@
 package backend.academy.linktracker.scrapper.controller;
 
 import backend.academy.linktracker.scrapper.api.DefaultApi;
-import backend.academy.linktracker.scrapper.domain.entity.LinkEntity;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.repository.LinkRepository; // Интерфейс!
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.service.LinkService;
-import java.util.ArrayList;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,23 +27,7 @@ public class ScrapperController implements DefaultApi {
 
   @Override
   public ResponseEntity<ListLinksResponse> linksGet(Long tgChatId) {
-    List<LinkResponse> allLinks = new ArrayList<>();
-    int pageNum = 0;
-    int pageSize = 100;
-    boolean hasMore = true;
-
-    while (hasMore) {
-      Page<LinkEntity> page =
-          chatRepository.getLinksEntities(tgChatId, PageRequest.of(pageNum, pageSize));
-
-      allLinks.addAll(
-          page.getContent().stream().map(l -> new LinkResponse().id(l.id()).url(l.url())).toList());
-
-      hasMore = page.hasNext();
-      pageNum++;
-    }
-
-    return ResponseEntity.ok(new ListLinksResponse().links(allLinks).size(allLinks.size()));
+    return ResponseEntity.ok(linkService.listLinks(tgChatId));
   }
 
   @Override
@@ -66,7 +45,7 @@ public class ScrapperController implements DefaultApi {
 
   @Override
   public ResponseEntity<Void> tgChatIdDelete(Long id) {
-    chatRepository.removeChat(id);
+    linkService.unregisterChat(id);
     return ResponseEntity.ok().build();
   }
 }

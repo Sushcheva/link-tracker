@@ -1,4 +1,44 @@
 services:
+  valkey-1:
+    image: bitnami/valkey-cluster:latest
+    container_name: valkey-1
+    ports:
+      - "6379:6379"
+    environment:
+      - VALKEY_PASSWORD=password123
+      - VALKEY_NODES=valkey-1 valkey-2 valkey-3
+      - VALKEY_REPLICAS=0 # Для экономии ресурсов в ДЗ делаем 3 мастера без реплик
+    volumes:
+      - valkey_1_data:/bitnami/valkey/data
+
+  valkey-2:
+      image: bitnami/valkey-cluster:latest
+      container_name: valkey-2
+      ports:
+        - "6380:6379"
+      environment:
+        - VALKEY_PASSWORD=password123
+        - VALKEY_NODES=valkey-1 valkey-2 valkey-3
+        - VALKEY_REPLICAS=0
+      volumes:
+        - valkey_2_data:/bitnami/valkey/data
+
+  valkey-3:
+      image: bitnami/valkey-cluster:latest
+      container_name: valkey-3
+      ports:
+        - "6381:6379"
+      environment:
+        - VALKEY_PASSWORD=password123
+        - VALKEY_NODES=valkey-1 valkey-2 valkey-3
+        - VALKEY_REPLICAS=0
+      volumes:
+        - valkey_3_data:/bitnami/valkey/data
+
+
+
+  # Не забудь добавить volumes в конец файла для сохранности данных (именованные volume)
+
   postgresql:
     image: postgres:16
     container_name: postgres
@@ -92,3 +132,9 @@ services:
       SCHEMA_REGISTRY_HOST_NAME: schema-registry
       SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: 'kafka-1:29092,kafka-2:29092,kafka-3:29092'
       SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+
+
+volumes:
+  valkey_1_data:
+  valkey_2_data:
+  valkey_3_data:

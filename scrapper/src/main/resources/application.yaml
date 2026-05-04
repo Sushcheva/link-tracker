@@ -12,13 +12,28 @@ spring:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+  cache:
+    type: redis
+    data:
+      redis:
+        cluster:
+          nodes:
+            - localhost:6379
+            - localhost:6380
+            - localhost:6381
+        password: password123
+        lettuce:
+          pool:
+            max-active: 8
+            max-idle: 8
+            min-idle: 2
 
   kafka:
     bootstrap-servers: localhost:9092,localhost:9093,localhost:9094
     producer:
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       properties:
-        schema.registry.url: http://localhost:8085
+        schema.registry.url: http://localhost:8081
 
   jpa:
     hibernate:
@@ -29,6 +44,8 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 app:
+  cache:
+    ttl: 10m
   use-queue: true
   access-type: jpa
   scheduler:

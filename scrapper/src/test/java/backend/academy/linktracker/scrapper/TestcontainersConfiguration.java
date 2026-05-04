@@ -14,10 +14,11 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-  public static final KafkaContainer KAFKA;
+  public static final KafkaContainer KAFKA =
+      new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.0"))
+          .withStartupTimeout(java.time.Duration.ofMinutes(2));
 
   static {
-    KAFKA = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.0"));
     KAFKA.start();
   }
 
