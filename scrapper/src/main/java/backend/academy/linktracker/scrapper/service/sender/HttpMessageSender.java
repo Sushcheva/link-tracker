@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
-@Service
+@Service("httpSender")
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app", name = "use-queue", havingValue = "false")
 public class HttpMessageSender implements MessageSender {

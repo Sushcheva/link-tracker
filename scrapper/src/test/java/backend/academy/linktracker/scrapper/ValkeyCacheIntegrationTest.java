@@ -16,8 +16,10 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -25,6 +27,14 @@ import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
 @Import(ValkeyCacheIntegrationTest.TestRedisConfig.class)
+@DirtiesContext
+@TestPropertySource(
+    properties = {
+      "spring.data.redis.cluster.nodes=",
+      "spring.cache.type=redis",
+      "spring.data.redis.host=localhost",
+      "spring.data.redis.port=6379"
+    })
 class ValkeyCacheIntegrationTest extends IntegrationTest {
 
   @Autowired private StringRedisTemplate redisTemplate;
@@ -55,7 +65,8 @@ class ValkeyCacheIntegrationTest extends IntegrationTest {
     registry.add("spring.cache.type", () -> "redis");
     registry.add("spring.data.redis.host", VALKEY::getHost);
     registry.add("spring.data.redis.port", () -> VALKEY.getMappedPort(6379));
-
+    registry.add("spring.data.redis.cluster.nodes[0]", () -> "");
+    registry.add("spring.data.redis.cluster.nodes", () -> "");
     registry.add("spring.data.redis.password", () -> "");
 
     registry.add("spring.data.redis.cluster.nodes", () -> "");
@@ -77,7 +88,6 @@ class ValkeyCacheIntegrationTest extends IntegrationTest {
   void shouldCacheLinksAndEvictOnUpdate() {
     long chatId = 999L;
     URI url = URI.create("https://github.com/valkey-io/valkey");
-
     linkRepository.removeChat(chatId);
     linkRepository.registerChat(chatId);
     redisTemplate.delete("links::" + chatId);
