@@ -1,6 +1,35 @@
 server:
   port: 8081
 
+resilience4j:
+  retry:
+    instances:
+      externalApiRetry:
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: false
+        retryExceptions:
+          - org.springframework.web.client.HttpServerErrorException
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+  circuitbreaker:
+    instances:
+      externalApiCB:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        registerHealthIndicator: true
+  ratelimiter:
+    instances:
+      publicApiLimit:
+        limitForPeriod: 50
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+
+
 spring:
   application:
     name: scrapper
@@ -33,7 +62,7 @@ spring:
     producer:
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       properties:
-        schema.registry.url: http://localhost:8081
+        schema.registry.url: http://localhost:8085
 
   jpa:
     hibernate:
@@ -46,7 +75,7 @@ spring:
 app:
   cache:
     ttl: 10m
-  use-queue: true
+  use-queue: false
   access-type: jpa
   scheduler:
     enable: true

@@ -3,7 +3,6 @@ package backend.academy.linktracker.scrapper;
 import javax.sql.DataSource;
 import liquibase.integration.spring.SpringLiquibase;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ResourceLoader;
@@ -13,22 +12,21 @@ import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
+  public static final PostgreSQLContainer<?> POSTGRES =
+      new PostgreSQLContainer<>(DockerImageName.parse("postgres:16")).withDatabaseName("scrapper");
 
   public static final KafkaContainer KAFKA =
       new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.0"))
           .withStartupTimeout(java.time.Duration.ofMinutes(2));
 
   static {
+    POSTGRES.start();
     KAFKA.start();
   }
 
   @Bean
-  @ServiceConnection
   public PostgreSQLContainer<?> postgresContainer() {
-    return new PostgreSQLContainer<>(DockerImageName.parse("postgres:16"))
-        .withDatabaseName("scrapper")
-        .withUsername("postgres")
-        .withPassword("postgres");
+    return POSTGRES;
   }
 
   @Bean

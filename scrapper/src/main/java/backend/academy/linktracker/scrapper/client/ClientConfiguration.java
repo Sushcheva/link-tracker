@@ -5,6 +5,8 @@ import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
@@ -15,10 +17,18 @@ public class ClientConfiguration {
 
   private final ExternalApiProperties apiProps;
 
+  private ClientHttpRequestFactory clientHttpRequestFactory() {
+    SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(2000);
+    factory.setReadTimeout(2000);
+    return factory;
+  }
+
   @Bean
   public GitHubClient gitHubClient(RestClient.Builder builder, GithubProperties githubAuth) {
     RestClient restClient =
         builder
+            .requestFactory(clientHttpRequestFactory())
             .baseUrl(apiProps.getGithubUrl())
             .defaultHeader("Authorization", "Bearer " + githubAuth.getToken())
             .build();
@@ -30,7 +40,11 @@ public class ClientConfiguration {
 
   @Bean
   public StackOverflowClient stackOverflowClient(RestClient.Builder builder) {
-    RestClient restClient = builder.baseUrl(apiProps.getStackoverflowUrl()).build();
+    RestClient restClient =
+        builder
+            .requestFactory(clientHttpRequestFactory())
+            .baseUrl(apiProps.getStackoverflowUrl())
+            .build();
 
     return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
         .build()
@@ -39,7 +53,8 @@ public class ClientConfiguration {
 
   @Bean
   public BotClient botClient(RestClient.Builder builder) {
-    RestClient restClient = builder.baseUrl(apiProps.getBotUrl()).build();
+    RestClient restClient =
+        builder.requestFactory(clientHttpRequestFactory()).baseUrl(apiProps.getBotUrl()).build();
 
     return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
         .build()

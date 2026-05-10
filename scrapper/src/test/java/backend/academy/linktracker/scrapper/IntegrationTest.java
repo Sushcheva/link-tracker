@@ -8,16 +8,36 @@ import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-@TestPropertySource(properties = {"app.scheduler.enable=false", "spring.cache.type=none"})
+@TestPropertySource(
+    properties = {
+      "app.scheduler.enable=false",
+      "spring.cache.type=none",
+      "resilience4j.retry.instances.externalApiRetry.maxAttempts=3",
+      "resilience4j.retry.instances.externalApiRetry.waitDuration=10ms",
+      "resilience4j.circuitbreaker.instances.externalApiCB.slidingWindowSize=10",
+      "resilience4j.circuitbreaker.instances.externalApiCB.minimumNumberOfCalls=5",
+      "resilience4j.circuitbreaker.instances.externalApiCB.failureRateThreshold=50",
+      "resilience4j.circuitbreaker.instances.externalApiCB.waitDurationInOpenState=1s",
+      "resilience4j.circuitbreaker.instances.externalApiCB.slidingWindowType=COUNT_BASED",
+      "resilience4j.ratelimiter.instances.publicApiLimit.limitForPeriod=10",
+      "resilience4j.ratelimiter.instances.publicApiLimit.limitRefreshPeriod=1m"
+    })
 public abstract class IntegrationTest {
   @DynamicPropertySource
   static void overrideProperties(DynamicPropertyRegistry registry) {
+    TestcontainersConfiguration.POSTGRES.start();
+    registry.add("spring.datasource.url", TestcontainersConfiguration.POSTGRES::getJdbcUrl);
+    registry.add("spring.datasource.username", TestcontainersConfiguration.POSTGRES::getUsername);
+    registry.add("spring.datasource.password", TestcontainersConfiguration.POSTGRES::getPassword);
+
+    registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
     registry.add("app.external-api.github-url", () -> "http://localhost:8089");
     registry.add("app.external-api.stackoverflow-url", () -> "http://localhost:8089");
     registry.add("app.external-api.bot-url", () -> "http://localhost:8089");
-    registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+
     registry.add(
         "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA::getBootstrapServers);
+
     registry.add("app.stackoverflow.key", () -> "dummy");
     registry.add("app.stackoverflow.access-token", () -> "dummy");
     registry.add("app.github.token", () -> "dummy");

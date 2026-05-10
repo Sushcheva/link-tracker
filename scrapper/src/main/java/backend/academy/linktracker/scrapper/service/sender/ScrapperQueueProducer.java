@@ -10,18 +10,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.io.BinaryEncoder;
 import org.apache.avro.io.EncoderFactory;
 import org.apache.avro.specific.SpecificDatumWriter;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
-@Service
+@Service("kafkaSender")
 @Slf4j
 @RequiredArgsConstructor
-@ConditionalOnProperty(
-    prefix = "app",
-    name = "use-queue",
-    havingValue = "true",
-    matchIfMissing = true)
 public class ScrapperQueueProducer implements MessageSender {
 
   private final KafkaTemplate<String, byte[]> kafkaTemplate;

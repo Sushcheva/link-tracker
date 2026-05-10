@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -25,6 +26,7 @@ import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
 @Import(ValkeyCacheIntegrationTest.TestRedisConfig.class)
+@DirtiesContext
 @TestPropertySource(
     properties = {
       "spring.data.redis.cluster.nodes=",

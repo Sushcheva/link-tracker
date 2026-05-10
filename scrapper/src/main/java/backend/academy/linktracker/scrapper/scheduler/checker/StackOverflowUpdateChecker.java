@@ -2,6 +2,8 @@ package backend.academy.linktracker.scrapper.scheduler.checker;
 
 import backend.academy.linktracker.scrapper.client.StackOverflowClient;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -23,6 +25,8 @@ public class StackOverflowUpdateChecker implements LinkUpdateChecker {
   }
 
   @Override
+  @CircuitBreaker(name = "externalApiCB")
+  @Retry(name = "externalApiRetry")
   public java.util.Optional<CheckResult> check(URI uri, OffsetDateTime lastCheck) {
     Matcher matcher = SO_PATTERN.matcher(uri.toString());
     if (matcher.find()) {
