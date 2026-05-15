@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.io.BinaryDecoder;
 import org.apache.avro.io.DecoderFactory;
@@ -31,7 +32,7 @@ public class KafkaErrorHandlerConfig {
   private int retryAttempts;
 
   @Value("${app.telegram.kafka.retry-interval:2s}")
-  private String retryInterval;
+  private Duration retryInterval;
 
   @Bean
   public DefaultErrorHandler errorHandler(ProducerFactory<Object, Object> producerFactory) {
@@ -46,14 +47,8 @@ public class KafkaErrorHandlerConfig {
 
     DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(dlqTemplate);
 
-    long intervalMs = 2000L;
-    try {
-      intervalMs = Long.parseLong(retryInterval.replace("s", "")) * 1000;
-    } catch (Exception ignored) {
-      log.warn("Failed to parse retry interval, using default 2s");
-    }
+    FixedBackOff backOff = new FixedBackOff(retryInterval.toMillis(), retryAttempts);
 
-    FixedBackOff backOff = new FixedBackOff(intervalMs, retryAttempts);
     return new DefaultErrorHandler(recoverer, backOff);
   }
 
