@@ -12,7 +12,7 @@ public class KafkaConfig {
 
   @Bean
   public NewTopic linkUpdatesTopic() {
-    return TopicBuilder.name(TOPIC_NAME).partitions(1).replicas(1).build();
+    return TopicBuilder.name(TOPIC_NAME).partitions(1).replicas(3).build();
   }
 
   @Bean
