@@ -1,6 +1,6 @@
 services:
   valkey-node-0:
-    image: docker.io/bitnami/valkey-cluster:9.0 
+    image: docker.io/bitnami/valkey-cluster:9.0
     container_name: valkey-node-0
     ports:
       - "6379:6379"
