@@ -1,43 +1,39 @@
 services:
-  valkey-1:
-    image: bitnami/valkey-cluster:latest
-    container_name: valkey-1
+  valkey-node-0:
+    image: docker.io/bitnami/valkey-cluster:9.0 
+    container_name: valkey-node-0
     ports:
       - "6379:6379"
     environment:
-      - VALKEY_PASSWORD=password123
-      - VALKEY_NODES=valkey-1 valkey-2 valkey-3
-      - VALKEY_REPLICAS=0 # Для экономии ресурсов в ДЗ делаем 3 мастера без реплик
-    volumes:
-      - valkey_1_data:/bitnami/valkey/data
+      - 'VALKEY_PASSWORD=password123'
+      - 'VALKEY_NODES=valkey-node-0 valkey-node-1 valkey-node-2'
 
-  valkey-2:
-      image: bitnami/valkey-cluster:latest
-      container_name: valkey-2
+    valkey-node-1:
+      image: docker.io/bitnami/valkey-cluster:9.0
+      container_name: valkey-node-1
       ports:
         - "6380:6379"
       environment:
-        - VALKEY_PASSWORD=password123
-        - VALKEY_NODES=valkey-1 valkey-2 valkey-3
-        - VALKEY_REPLICAS=0
-      volumes:
-        - valkey_2_data:/bitnami/valkey/data
+        - 'VALKEY_PASSWORD=password123'
+        - 'VALKEY_NODES=valkey-node-0 valkey-node-1 valkey-node-2'
 
-  valkey-3:
-      image: bitnami/valkey-cluster:latest
-      container_name: valkey-3
+    valkey-node-2:
+      image: docker.io/bitnami/valkey-cluster:9.0
+      container_name: valkey-node-2
       ports:
         - "6381:6379"
+      depends_on:
+        - valkey-node-0
+        - valkey-node-1
       environment:
-        - VALKEY_PASSWORD=password123
-        - VALKEY_NODES=valkey-1 valkey-2 valkey-3
-        - VALKEY_REPLICAS=0
-      volumes:
-        - valkey_3_data:/bitnami/valkey/data
+        - 'VALKEY_PASSWORD=password123'
+        - 'REDISCLI_AUTH=password123'
+        - 'VALKEY_CLUSTER_REPLICAS=0'
+        - 'VALKEY_NODES=valkey-node-0 valkey-node-1 valkey-node-2'
+        - 'VALKEY_CLUSTER_CREATOR=yes'
 
 
 
-  # Не забудь добавить volumes в конец файла для сохранности данных (именованные volume)
 
   postgresql:
     image: postgres:16
@@ -135,6 +131,9 @@ services:
 
 
 volumes:
-  valkey_1_data:
-  valkey_2_data:
-  valkey_3_data:
+  valkey-cluster_data-0:
+    driver: local
+  valkey-cluster_data-1:
+    driver: local
+  valkey-cluster_data-2:
+    driver: local

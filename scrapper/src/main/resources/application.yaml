@@ -43,20 +43,23 @@ spring:
     driver-class-name: org.postgresql.Driver
   cache:
     type: redis
-    data:
-      redis:
-        cluster:
-          nodes:
-            - localhost:6379
-            - localhost:6380
-            - localhost:6381
-        password: password123
-        lettuce:
-          pool:
-            max-active: 8
-            max-idle: 8
-            min-idle: 2
+    redis:
+      time-to-live: ${APP_CACHE_TTL:10m}
+      cache-null-values: false
 
+  data:
+    redis:
+      password: password123
+      cluster:
+        nodes:
+          - localhost:6379
+          - localhost:6380
+          - localhost:6381
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
   kafka:
     bootstrap-servers: localhost:9092,localhost:9093,localhost:9094
     producer:
