@@ -4,3 +4,24 @@ server:
 spring:
   application:
     name: ai-agent
+
+  kafka:
+    bootstrap-servers: localhost:9092,localhost:9093,localhost:9094
+    consumer:
+      group-id: "ai-agent-group"
+      auto-offset-reset: earliest
+      # Читаем сырые байты из Kafka
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      # Пишем сырые байты в Kafka
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+ai-agent:
+  api-token: ${AI_AGENT_TOKEN:}
+  filtering:
+    stop-words: [spam, ads, promo]
+    excluded-authors: [bot-user]
+    min-length: 20
+  summarization:
+    threshold: 500
+    mode: api
