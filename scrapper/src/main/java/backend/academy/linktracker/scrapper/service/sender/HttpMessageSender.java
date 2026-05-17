@@ -5,12 +5,10 @@ import backend.academy.linktracker.scrapper.dto.bot.LinkUpdate;
 import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service("httpSender")
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app", name = "use-queue", havingValue = "false")
 public class HttpMessageSender implements MessageSender {
 
   private final BotClient botClient;
