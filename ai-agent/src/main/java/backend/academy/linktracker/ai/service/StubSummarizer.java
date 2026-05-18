@@ -7,22 +7,22 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(prefix = "ai-agent.summarization", name = "mode", havingValue = "stub")
 public class StubSummarizer implements Summarizer {
-    private final AiAgentProperties properties;
+  private final AiAgentProperties properties;
 
-    public StubSummarizer(AiAgentProperties properties) {
-        this.properties = properties;
+  public StubSummarizer(AiAgentProperties properties) {
+    this.properties = properties;
+  }
+
+  @Override
+  public String summarize(String text) {
+    if (text == null) {
+      return "";
     }
 
-    @Override
-    public String summarize(String text) {
-        if (text == null) {
-            return "";
-        }
-
-        int threshold = properties.getSummarization().getThreshold();
-        if (text.length() <= threshold) {
-            return text;
-        }
-        return text.substring(0, threshold) + "...";
+    int threshold = properties.getSummarization().getThreshold();
+    if (text.length() <= threshold) {
+      return text;
     }
+    return text.substring(0, threshold) + "...";
+  }
 }

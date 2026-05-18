@@ -1,5 +1,5 @@
 package backend.academy.linktracker.ai.service;
 
 public interface Summarizer {
-    String summarize(String text);
+  String summarize(String text);
 }
