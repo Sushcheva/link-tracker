@@ -13,33 +13,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest(
-    properties = {
-      "app.external-api.scrapper-url=http://localhost:${wiremock.server.port}",
-      "app.external-api.bot-url=http://localhost:${wiremock.server.port}",
-      "spring.kafka.listener.auto-startup=false",
-      "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration"
-    })
-@ActiveProfiles("test")
-@EnableWireMock
-class TelegramBotIntegrationTest {
+class TelegramBotIntegrationTest extends IntegrationTest {
 
   @Autowired private BotMessageProcessor botMessageProcessor;
 
   @MockitoBean private ScrapperQueueConsumer scrapperQueueConsumer;
-
-  @DynamicPropertySource
-  static void configureProperties(DynamicPropertyRegistry registry) {
-    registry.add("app.scrapper-url", () -> "http://localhost:${wiremock.server.port}");
-    registry.add("app.telegram.url", () -> "http://localhost:${wiremock.server.port}/");
-  }
 
   @BeforeEach
   void setUp() {
@@ -52,12 +32,12 @@ class TelegramBotIntegrationTest {
             .willReturn(
                 okJson(
                     """
-            {
-              "id": 1,
-              "url": "https://github.com/user/repo",
-              "tags": []
-            }
-            """)));
+                {
+                  "id": 1,
+                  "url": "https://github.com/user/repo",
+                  "tags": []
+                }
+                """)));
 
     stubFor(post(urlPathMatching("/tg-chat/.*")).willReturn(ok()));
   }
@@ -131,14 +111,14 @@ class TelegramBotIntegrationTest {
             .willReturn(
                 okJson(
                     """
-            {
-              "links": [
-                {"url": "https://github.com/1", "tags": ["java"]},
-                {"url": "https://github.com/2", "tags": ["python"]}
-              ],
-              "size": 2
-            }
-            """)));
+                {
+                  "links": [
+                    {"url": "https://github.com/1", "tags": ["java"]},
+                    {"url": "https://github.com/2", "tags": ["python"]}
+                  ],
+                  "size": 2
+                }
+                """)));
 
     botMessageProcessor.processUpdate(createUpdate("/list java", chatId));
 

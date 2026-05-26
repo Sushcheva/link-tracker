@@ -20,13 +20,25 @@ public class NotificationService {
       return;
     }
 
+    String priorityLabel = "";
+    if (event.getPriority() != null) {
+      switch (event.getPriority().toString().toUpperCase()) {
+        case "HIGH" -> priorityLabel = " 🔥 [КРИТИЧЕСКИЙ ПРИОРИТЕТ]";
+        case "LOW" -> priorityLabel = " 💤 [Низкий приоритет]";
+        default -> priorityLabel = " ⚡ [Средний приоритет]";
+      }
+    }
+
+    final String finalPriorityLabel = priorityLabel;
+
     event
         .getTgChatIds()
         .forEach(
             chatId -> {
               String messageText =
                   String.format(
-                      "🔔 Обновление по ссылке: %s\n%s", event.getUrl(), event.getDescription());
+                      "🔔 **Обновление по ссылке:** %s%s\n\n%s",
+                      event.getUrl(), finalPriorityLabel, event.getDescription());
 
               telegramBot.execute(new SendMessage(chatId, messageText));
             });

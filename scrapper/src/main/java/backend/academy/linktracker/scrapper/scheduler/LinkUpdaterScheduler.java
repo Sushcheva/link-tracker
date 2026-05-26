@@ -105,6 +105,7 @@ public class LinkUpdaterScheduler {
     if (chatIds.isEmpty()) return;
 
     try {
+      log.info("Chats found: {}", chatIds);
       messageSender.sendNotification(uri, message, chatIds);
       repository.updateLastCheckTime(uri, newCheckTime);
     } catch (Exception e) {

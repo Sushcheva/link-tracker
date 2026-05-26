@@ -25,6 +25,8 @@ public class UpdatesController {
             .setUrl(update.getUrl().toString())
             .setDescription(update.getDescription())
             .setTgChatIds(update.getTgChatIds())
+            .setAuthor(null)
+            .setPriority(null)
             .build();
 
     notificationService.sendNotification(event);

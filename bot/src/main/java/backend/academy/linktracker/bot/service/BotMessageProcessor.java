@@ -10,6 +10,7 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy; // Добавили импорт
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,6 @@ public class BotMessageProcessor {
 
   @PostConstruct
   public void start() {
-
     try {
       setupMenu();
     } catch (Exception e) {
@@ -39,6 +39,14 @@ public class BotMessageProcessor {
           updates.forEach(this::processUpdate);
           return UpdatesListener.CONFIRMED_UPDATES_ALL;
         });
+  }
+
+  @PreDestroy
+  public void stop() {
+    if (bot != null) {
+      log.info("Stopping Telegram Bot updates listener gracefully...");
+      bot.removeGetUpdatesListener();
+    }
   }
 
   public void processUpdate(Update update) {

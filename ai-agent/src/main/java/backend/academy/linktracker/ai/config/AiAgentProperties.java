@@ -6,13 +6,15 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
-@Configuration
-@ConfigurationProperties(prefix = "ai-agent")
 @Getter
 @Setter
+@Configuration
+@ConfigurationProperties(prefix = "ai-agent")
 public class AiAgentProperties {
   private Filtering filtering = new Filtering();
   private Summarization summarization = new Summarization();
+  private Prioritization prioritization = new Prioritization();
+  private Grouping grouping = new Grouping();
 
   @Getter
   @Setter
@@ -26,6 +28,19 @@ public class AiAgentProperties {
   @Setter
   public static class Summarization {
     private int threshold = 500;
-    private String mode = "stub"; // "stub" или "api"
+    private String mode = "stub";
+  }
+
+  @Getter
+  @Setter
+  public static class Prioritization {
+    private List<String> highKeywords = List.of("critical", "urgent", "breaking", "security");
+    private List<String> lowKeywords = List.of("minor", "typo", "chore", "docs");
+  }
+
+  @Getter
+  @Setter
+  public static class Grouping {
+    private long windowMs = 30000;
   }
 }

@@ -2,6 +2,7 @@ package backend.academy.linktracker.ai.kafka;
 
 import backend.academy.linktracker.ai.service.Summarizer;
 import backend.academy.linktracker.ai.service.UpdateFilterService;
+import backend.academy.linktracker.ai.service.UpdateGroupingService;
 import backend.academy.linktracker.avro.LinkUpdateEvent;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -24,38 +25,45 @@ public class KafkaUpdateProcessor {
 
   private final UpdateFilterService filterService;
   private final Summarizer summarizer;
-  private final KafkaTemplate<String, byte[]> kafkaTemplate; // Работаем с byte[]
+  private final UpdateGroupingService groupingService;
+  private final KafkaTemplate<String, byte[]> kafkaTemplate;
 
   @KafkaListener(topics = "link.raw-updates", groupId = "ai-agent-group")
   public void listenRawUpdates(byte[] data) {
     try {
       LinkUpdateEvent event = deserializeAvro(data);
-      log.info("Успешно десериализован Avro-ивент: id={}", event.getId());
+      log.info("Получен Avro-ивент из Kafka: id={}", event.getId());
+      String author = event.getAuthor() != null ? event.getAuthor().toString() : null;
 
-      if (!filterService.isEligible(event.getDescription().toString(), null)) {
-        log.info(
-            "Ивент id={} отфильтровано по тексту/стоп-словам и проигнорировано", event.getId());
+      if (!filterService.isEligible(event.getDescription().toString(), author)) {
+        log.info("Ивент id={} отфильтрован и проигнорирован (TC-3.2)", event.getId());
         return;
       }
 
       String rawText = event.getDescription().toString();
       String processedText = summarizer.summarize(rawText);
-
       event.setDescription(processedText);
-
-      byte[] outputData = serializeAvro(event);
-
-      kafkaTemplate.send("link.processed-updates", String.valueOf(event.getId()), outputData);
-      log.info(
-          "Ивент id={} успешно обработан нейросетью и отправлен в link.processed-updates",
-          event.getId());
+      groupingService.addEvent(event, this::sendToProcessedTopic);
 
     } catch (Exception e) {
-      log.error("Критическая ошибка (например, битый Avro-пакет) в цепочке обработки Kafka", e);
+      log.error("Ошибка при обработке сообщения из Kafka. Контекст сохранен.", e);
     }
   }
 
-  // Вспомогательный метод десериализации Avro
+  private void sendToProcessedTopic(LinkUpdateEvent processedEvent) {
+    try {
+      byte[] outputData = serializeAvro(processedEvent);
+      kafkaTemplate.send(
+          "link.processed-updates", String.valueOf(processedEvent.getId()), outputData);
+      log.info(
+          "Событие id={} успешно отправлено в топик link.processed-updates (TC-3.1) с приоритетом {}",
+          processedEvent.getId(),
+          processedEvent.getPriority());
+    } catch (IOException e) {
+      log.error("Ошибка serialization при отправке в выходной топик", e);
+    }
+  }
+
   private LinkUpdateEvent deserializeAvro(byte[] data) throws IOException {
     BinaryDecoder decoder = DecoderFactory.get().binaryDecoder(data, null);
     SpecificDatumReader<LinkUpdateEvent> reader = new SpecificDatumReader<>(LinkUpdateEvent.class);

@@ -141,7 +141,7 @@ class HighLoadresilienceTest extends IntegrationTest {
 
     Consumer<String, byte[]> consumer =
         new DefaultKafkaConsumerFactory<String, byte[]>(props).createConsumer();
-    consumer.subscribe(Collections.singleton("updates.topic"));
+    consumer.subscribe(Collections.singleton("link.raw-updates"));
 
     fallbackSender.sendNotification(URI.create("http://test.com"), "Update", List.of(1L));
 

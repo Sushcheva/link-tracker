@@ -3,28 +3,11 @@
   "name": "LinkUpdateEvent",
   "namespace": "backend.academy.linktracker.avro",
   "fields": [
-    {
-      "name": "id",
-      "type": "long",
-      "doc": "Уникальный ID уведомления"
-    },
-    {
-      "name": "url",
-      "type": "string",
-      "doc": "Ссылка, которая обновилась"
-    },
-    {
-      "name": "description",
-      "type": "string",
-      "doc": "Описание того, что изменилось"
-    },
-    {
-      "name": "tgChatIds",
-      "type": {
-        "type": "array",
-        "items": "long"
-      },
-      "doc": "Список ID чатов для рассылки"
-    }
+    { "name": "id", "type": "long" },
+    { "name": "url", "type": "string" },
+    { "name": "description", "type": "string" },
+    { "name": "tgChatIds", "type": { "type": "array", "items": "long" } },
+    { "name": "author", "type": ["null", "string"], "default": null },
+    { "name": "priority", "type": ["null", "string"], "default": null }
   ]
 }

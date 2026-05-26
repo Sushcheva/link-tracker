@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import backend.academy.linktracker.avro.LinkUpdateEvent;
 import backend.academy.linktracker.bot.service.NotificationService;
+import com.pengrad.telegrambot.TelegramBot;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
@@ -25,38 +26,25 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@DirtiesContext
-class KafkaDlqTest {
+class KafkaDlqTest extends IntegrationTest {
 
   @MockitoBean private NotificationService notificationService;
 
-  @MockitoBean private com.pengrad.telegrambot.TelegramBot telegramBot;
+  @MockitoBean private TelegramBot telegramBot;
 
-  @DynamicPropertySource
-  static void overrideProperties(DynamicPropertyRegistry registry) {
-    String bootstrap = TestContainersConfiguration.KAFKA.getBootstrapServers();
-    registry.add("spring.kafka.bootstrap-servers", () -> bootstrap);
-    registry.add("spring.kafka.consumer.bootstrap-servers", () -> bootstrap);
-    registry.add("spring.kafka.producer.bootstrap-servers", () -> bootstrap);
-  }
+  private static final String TOPIC = "link.processed-updates";
+  private static final String DLQ_TOPIC = "link.processed-updates-dlt";
 
   @Test
   @DisplayName("1. Ошибка десериализации: битые данные в DLQ")
   void shouldSendToDlqOnDeserializationError() {
     KafkaTemplate<String, String> template = createStringTemplate();
-    template.send("updates.topic", "key", "this is not avro");
+    template.send(TOPIC, "key", "this is not avro");
     template.flush();
 
     Awaitility.await()
@@ -64,7 +52,7 @@ class KafkaDlqTest {
         .untilAsserted(
             () -> {
               try (KafkaConsumer<String, byte[]> consumer = createRawConsumer()) {
-                consumer.subscribe(Collections.singletonList("updates.topic-dlt"));
+                consumer.subscribe(Collections.singletonList(DLQ_TOPIC));
                 var records = consumer.poll(Duration.ofMillis(1000));
                 assertThat(records).as("Сообщение должно упасть в DLT").isNotEmpty();
               }
@@ -80,7 +68,7 @@ class KafkaDlqTest {
     KafkaTemplate<String, byte[]> template = createByteTemplate();
     byte[] eventBytes = serializeToAvro(createEvent());
 
-    template.send("updates.topic", "key", eventBytes).get();
+    template.send(TOPIC, "key", eventBytes).get();
     template.flush();
 
     Awaitility.await()
@@ -89,7 +77,7 @@ class KafkaDlqTest {
             () -> {
               verify(notificationService, atLeastOnce()).sendNotification(any());
               try (KafkaConsumer<String, byte[]> consumer = createRawConsumer()) {
-                consumer.subscribe(Collections.singletonList("updates.topic-dlt"));
+                consumer.subscribe(Collections.singletonList(DLQ_TOPIC));
                 var records = consumer.poll(Duration.ofMillis(1000));
                 assertThat(records).isNotEmpty();
               }
@@ -130,6 +118,8 @@ class KafkaDlqTest {
         .setUrl("http://test.com")
         .setDescription("Update")
         .setTgChatIds(List.of(123L))
+        .setAuthor("test-author")
+        .setPriority("HIGH")
         .build();
   }
 

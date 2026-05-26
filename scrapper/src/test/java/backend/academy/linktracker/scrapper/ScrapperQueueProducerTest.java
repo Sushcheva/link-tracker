@@ -44,7 +44,7 @@ class ScrapperQueueProducerTest extends IntegrationTest {
 
     producer.sendNotification(url, desc, chats);
     try (KafkaConsumer<String, byte[]> consumer = createTestConsumer()) {
-      consumer.subscribe(Collections.singletonList("updates.topic"));
+      consumer.subscribe(Collections.singletonList("link.raw-updates"));
 
       var records = consumer.poll(Duration.ofSeconds(15));
       assertThat(records).as("Сообщение не пришло в топик").isNotEmpty();
@@ -55,6 +55,7 @@ class ScrapperQueueProducerTest extends IntegrationTest {
       assertThat(event.getUrl().toString()).isEqualTo(url.toString());
       assertThat(event.getDescription().toString()).isEqualTo(desc);
       assertThat(event.getTgChatIds()).containsExactlyInAnyOrder(123L, 456L);
+      assertThat(event.getAuthor().toString()).isEqualTo("github.com");
     }
   }
 

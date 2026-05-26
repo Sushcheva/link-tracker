@@ -12,6 +12,7 @@ import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
+
   public static final PostgreSQLContainer<?> POSTGRES =
       new PostgreSQLContainer<>(DockerImageName.parse("postgres:16")).withDatabaseName("scrapper");
 
@@ -22,16 +23,6 @@ public class TestcontainersConfiguration {
   static {
     POSTGRES.start();
     KAFKA.start();
-  }
-
-  @Bean
-  public PostgreSQLContainer<?> postgresContainer() {
-    return POSTGRES;
-  }
-
-  @Bean
-  public KafkaContainer kafkaContainer() {
-    return KAFKA;
   }
 
   @Bean

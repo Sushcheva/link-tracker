@@ -23,23 +23,26 @@ import org.springframework.test.context.TestPropertySource;
       "resilience4j.ratelimiter.instances.publicApiLimit.limitRefreshPeriod=1m"
     })
 public abstract class IntegrationTest {
+
   @DynamicPropertySource
   static void overrideProperties(DynamicPropertyRegistry registry) {
-    TestcontainersConfiguration.POSTGRES.start();
     registry.add("spring.datasource.url", TestcontainersConfiguration.POSTGRES::getJdbcUrl);
     registry.add("spring.datasource.username", TestcontainersConfiguration.POSTGRES::getUsername);
     registry.add("spring.datasource.password", TestcontainersConfiguration.POSTGRES::getPassword);
 
+    registry.add(
+        "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA::getBootstrapServers);
+
+    registry.add("app.kafka.replication-factor", () -> "1");
     registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
     registry.add("app.external-api.github-url", () -> "http://localhost:8089");
     registry.add("app.external-api.stackoverflow-url", () -> "http://localhost:8089");
     registry.add("app.external-api.bot-url", () -> "http://localhost:8089");
 
-    registry.add(
-        "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA::getBootstrapServers);
-
     registry.add("app.stackoverflow.key", () -> "dummy");
     registry.add("app.stackoverflow.access-token", () -> "dummy");
     registry.add("app.github.token", () -> "dummy");
+    registry.add("spring.kafka.admin.properties.replication.factor", () -> "1");
+    registry.add("spring.kafka.admin.properties.min.insync.replicas", () -> "1");
   }
 }

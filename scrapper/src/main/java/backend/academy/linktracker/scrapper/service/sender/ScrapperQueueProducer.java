@@ -19,22 +19,27 @@ import org.springframework.stereotype.Service;
 public class ScrapperQueueProducer implements MessageSender {
 
   private final KafkaTemplate<String, byte[]> kafkaTemplate;
-  private static final String TOPIC = "updates.topic";
+
+  private static final String TOPIC = "link.raw-updates";
 
   @Override
   public void sendNotification(URI url, String message, List<Long> tgChatIds) {
+    String authorName = url.getHost() != null ? url.getHost() : "scrapper-service";
+
     LinkUpdateEvent event =
         LinkUpdateEvent.newBuilder()
             .setId(System.currentTimeMillis())
             .setUrl(url.toString())
             .setDescription(message)
             .setTgChatIds(tgChatIds)
+            .setAuthor(authorName)
+            .setPriority(null)
             .build();
 
     try {
       byte[] data = serializeToAvro(event);
       kafkaTemplate.send(TOPIC, url.toString(), data);
-      log.info("Successfully sent Avro message to Kafka: {}", url);
+      log.info("Successfully sent Avro message to raw topic '{}' for URL: {}", TOPIC, url);
     } catch (IOException e) {
       log.error("Failed to serialize LinkUpdateEvent to Avro", e);
       throw new RuntimeException("Serialization error", e);

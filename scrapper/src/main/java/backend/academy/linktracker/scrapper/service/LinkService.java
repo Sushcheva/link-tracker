@@ -5,14 +5,16 @@ import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.exception.BadRequestException;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
+import com.github.benmanes.caffeine.cache.Cache;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,14 +23,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class LinkService {
   private final LinkRepository repository;
+  private final Cache<String, ListLinksResponse> localCache;
+  private final RedisTemplate<String, ListLinksResponse> redisTemplate;
+
+  private static final String CACHE_KEY_PREFIX = "links::";
+
+  @Value("${app.redis.ttl:PT10M}")
+  private Duration ttl;
 
   @Transactional
-  @CacheEvict(value = "links", key = "#chatId")
   public LinkResponse addLink(Long chatId, URI url, List<String> tags) {
     if (!repository.isChatRegistered(chatId)) {
       throw new BadRequestException("Chat with ID " + chatId + " is not registered");
     }
     repository.addLink(chatId, url, tags);
+    invalidateCache(chatId);
 
     return repository.getLinksEntities(chatId).stream()
         .filter(le -> le.url().equals(url))
@@ -37,26 +46,25 @@ public class LinkService {
         .orElseThrow();
   }
 
-  public List<LinkResponse> listAllExtended(Long chatId) {
-    if (!repository.isChatRegistered(chatId)) {
-      throw new BadRequestException("Chat not found");
-    }
-    return repository.getLinksEntities(chatId).stream()
-        .map(le -> new LinkResponse().id(le.id()).url(le.url()).tags(le.tags()))
-        .toList();
-  }
-
   @Transactional
-  @CacheEvict(value = "links", key = "#chatId")
   public void removeLink(Long chatId, URI url) {
     if (!repository.isChatRegistered(chatId)) {
       throw new BadRequestException("Chat not found");
     }
     repository.removeLink(chatId, url);
+    invalidateCache(chatId);
   }
 
-  @Cacheable(value = "links", key = "#chatId")
   public ListLinksResponse listLinks(Long chatId) {
+    String cacheKey = CACHE_KEY_PREFIX + chatId;
+    ListLinksResponse localCached = localCache.getIfPresent(cacheKey);
+    if (localCached != null) return localCached;
+    ListLinksResponse cached = redisTemplate.opsForValue().get(cacheKey);
+    if (cached != null) {
+      localCache.put(cacheKey, cached);
+      return cached;
+    }
+
     if (!repository.isChatRegistered(chatId)) {
       throw new BadRequestException("Chat not found");
     }
@@ -69,22 +77,31 @@ public class LinkService {
     while (hasMore) {
       Page<LinkEntity> page =
           repository.getLinksEntities(chatId, PageRequest.of(pageNum, pageSize));
-
       allLinks.addAll(
           page.getContent().stream()
               .map(l -> new LinkResponse().id(l.id()).url(l.url()).tags(l.tags()))
               .toList());
-
       hasMore = page.hasNext();
       pageNum++;
     }
 
-    return new ListLinksResponse().links(allLinks).size(allLinks.size());
+    ListLinksResponse response = new ListLinksResponse().links(allLinks).size(allLinks.size());
+
+    redisTemplate.opsForValue().set(cacheKey, response, ttl);
+    localCache.put(cacheKey, response);
+
+    return response;
   }
 
   @Transactional
-  @CacheEvict(value = "links", key = "#chatId")
   public void unregisterChat(Long chatId) {
     repository.removeChat(chatId);
+    invalidateCache(chatId);
+  }
+
+  private void invalidateCache(Long chatId) {
+    String key = CACHE_KEY_PREFIX + chatId;
+    localCache.invalidate(key);
+    redisTemplate.delete(key);
   }
 }

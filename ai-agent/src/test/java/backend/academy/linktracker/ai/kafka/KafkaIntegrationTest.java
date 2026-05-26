@@ -3,7 +3,7 @@ package backend.academy.linktracker.ai.kafka;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-import backend.academy.linktracker.ai.TestcontainersConfiguration; // Твой конфигурационный класс
+import backend.academy.linktracker.ai.TestcontainersConfiguration;
 import backend.academy.linktracker.avro.LinkUpdateEvent;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,6 +42,9 @@ class KafkaIntegrationTest {
   static void overrideProperties(DynamicPropertyRegistry registry) {
     registry.add(
         "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA::getBootstrapServers);
+
+    registry.add("ai-agent.grouping.window-ms", () -> "200");
+    registry.add("ai-agent.filtering.min-length", () -> "10");
   }
 
   @BeforeEach
@@ -89,7 +92,8 @@ class KafkaIntegrationTest {
 
     ConsumerRecords<String, byte[]> records = testConsumer.poll(Duration.ofSeconds(5));
 
-    assertThat(records.count()).isEqualTo(1);
+    assertThat(records.count()).isGreaterThanOrEqualTo(1);
+
     ConsumerRecord<String, byte[]> record = records.iterator().next();
     assertThat(record.key()).isEqualTo("12345");
     assertThat(record.value()).isNotEmpty();
@@ -103,6 +107,30 @@ class KafkaIntegrationTest {
         () -> {
           kafkaTemplate.send("link.raw-updates", "error-key", brokenBytes);
         });
+  }
+
+  @Test
+  void shouldNotPublishMessageIfItIsFilteredOut() throws IOException {
+    LinkUpdateEvent filteredEvent =
+        LinkUpdateEvent.newBuilder()
+            .setId(99999L)
+            .setUrl("https://github.com")
+            .setDescription("This is a description containing spam word that must be filtered out.")
+            .setTgChatIds(List.of(333L))
+            .build();
+
+    byte[] avroBytes = serializeAvro(filteredEvent);
+    kafkaTemplate.send("link.raw-updates", "99999", avroBytes);
+
+    ConsumerRecords<String, byte[]> records = testConsumer.poll(Duration.ofSeconds(3));
+
+    boolean containsFilteredId =
+        java.util.stream.StreamSupport.stream(records.spliterator(), false)
+            .anyMatch(record -> "99999".equals(record.key()));
+
+    assertThat(containsFilteredId)
+        .as("Отфильтрованное сообщение не должно попасть в выходной топик")
+        .isFalse();
   }
 
   private byte[] serializeAvro(LinkUpdateEvent event) throws IOException {

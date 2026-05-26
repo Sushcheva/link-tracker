@@ -13,6 +13,8 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
     producer:
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    properties:
+      schema.registry.url: "http://localhost:8085"
 
 ai-agent:
   api-token: ${AI_AGENT_TOKEN:}
@@ -23,3 +25,16 @@ ai-agent:
   summarization:
     threshold: 500
     mode: api
+  prioritization:
+    high-keywords:
+      - critical
+      - urgent
+      - breaking
+      - security
+    low-keywords:
+      - minor
+      - typo
+      - chore
+      - docs
+  grouping:
+    window-ms: 30000

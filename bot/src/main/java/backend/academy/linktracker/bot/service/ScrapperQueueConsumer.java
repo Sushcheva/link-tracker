@@ -15,9 +15,12 @@ public class ScrapperQueueConsumer {
 
   private final NotificationService notificationService;
 
-  @KafkaListener(topics = "updates.topic", groupId = "bot-notification-group")
+  @KafkaListener(topics = "link.processed-updates", groupId = "bot-notification-group")
   public void listen(@Payload @Valid LinkUpdateEvent event) {
-    log.info("📥 Получено Avro-событие для URL: {}", event.getUrl());
+    log.info(
+        "📥 Получено обработанное Avro-событие для URL: {}, Приоритет: {}",
+        event.getUrl(),
+        event.getPriority());
 
     notificationService.sendNotification(event);
   }
